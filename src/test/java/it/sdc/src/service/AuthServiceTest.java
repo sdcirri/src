@@ -12,6 +12,8 @@ import it.sdc.src.exceptions.*;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.security.crypto.argon2.Argon2PasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
@@ -142,12 +144,13 @@ public class AuthServiceTest {
         ;
     }
 
-    @Test
-    void register_shouldInitializeRegistration() {
+    @ParameterizedTest
+    @EnumSource(value = HibpClient.HibpResult.class, names = {"NOT_PWNED", "SERVICE_UNAVAILABLE"})
+    void register_shouldInitializeRegistrationWhenHibpDoesNotRejectPassword(HibpClient.HibpResult hibpResult) {
         String username = "username", displayName = "displayName", password = "newPassword";
         when(passwordEncoder.encode(password)).thenReturn("passwordHash");
         when(passwordEncoder.matches(password, "passwordHash")).thenReturn(true);
-        when(hibpClient.isPwned(password)).thenReturn(HibpClient.HibpResult.NOT_PWNED);
+        when(hibpClient.isPwned(password)).thenReturn(hibpResult);
 
         authService.register(new UserRegistrationRequest(username, displayName, password));
 
@@ -235,15 +238,16 @@ public class AuthServiceTest {
         ).isInstanceOf(BadPasswordException.class);
     }
 
-    @Test
-    void changePassword_shouldChangePassword() {
+    @ParameterizedTest
+    @EnumSource(value = HibpClient.HibpResult.class, names = {"NOT_PWNED", "SERVICE_UNAVAILABLE"})
+    void changePassword_shouldChangePasswordWhenHibpDoesNotRejectPassword(HibpClient.HibpResult hibpResult) {
         UUID userId = UUID.randomUUID();
         UserDB user = mock(UserDB.class);
         String oldPassword = "oldPassword", newPassword = "newPassword";
         when(user.getPasswordHash()).thenReturn("oldPasswordHash");
 
         when(userRepository.findById(userId)).thenReturn(Optional.of(user));
-        when(hibpClient.isPwned(newPassword)).thenReturn(HibpClient.HibpResult.NOT_PWNED);
+        when(hibpClient.isPwned(newPassword)).thenReturn(hibpResult);
         when(passwordEncoder.encode(oldPassword)).thenReturn("oldPasswordHash");
         when(passwordEncoder.encode(newPassword)).thenReturn("newPasswordHash");
         when(passwordEncoder.matches(oldPassword, "oldPasswordHash")).thenReturn(true);
