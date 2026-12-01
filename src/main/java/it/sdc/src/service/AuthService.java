@@ -13,6 +13,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
 
@@ -37,8 +38,9 @@ public class AuthService {
      * @return the new session, if credentials are valid
      * @throws LoginFailedException if credentials are invalid
      */
+    @Transactional
     public UserSessionDto login(String username, String password) {
-        UserDB user = userRepository.findByUsername(username)
+        UserDB user = userRepository.findByUsernameForAuth(username)
                 .orElseThrow(() -> new LoginFailedException("Invalid username"));
 
         if (!passwordEncoder.matches(password, user.getPasswordHash()))
@@ -109,7 +111,7 @@ public class AuthService {
         );
         if (!passwordEncoder.matches(request.oldPassword(), user.getPasswordHash()))
             throw new BadPasswordException("Old password is not correct");
-        if (passwordEncoder.matches(request.newPassword(), user.getPasswordHash()))
+        if (request.oldPassword().equals(request.newPassword()))
             throw new PasswordConflictException("New password should not be the same as the old password");
 
         switch (hibpClient.isPwned(request.newPassword())) {

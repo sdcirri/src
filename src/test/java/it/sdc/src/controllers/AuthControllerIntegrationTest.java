@@ -15,7 +15,6 @@ import it.sdc.src.service.AuthCookieService;
 import it.sdc.src.test.BaseIntegrationTest;
 import it.sdc.src.test.fixtures.UserFixtures;
 import jakarta.servlet.http.Cookie;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -133,13 +132,6 @@ public class AuthControllerIntegrationTest extends BaseIntegrationTest {
     @BeforeEach
     void setUp() {
         UserFixtures.resetUserCounter();
-    }
-
-    @AfterEach
-    public void cleanupDb() {
-        cryptoRepository.deleteAll();
-        sessionRepository.deleteAll();
-        userRepository.deleteAll();
     }
 
     @Test

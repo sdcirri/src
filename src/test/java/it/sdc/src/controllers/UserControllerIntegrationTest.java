@@ -16,7 +16,6 @@ import it.sdc.src.service.mapping.UserCryptoMapper;
 import it.sdc.src.service.mapping.UserMapper;
 import it.sdc.src.test.BaseIntegrationTest;
 import it.sdc.src.test.fixtures.UserFixtures;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -88,13 +87,6 @@ public class UserControllerIntegrationTest extends BaseIntegrationTest {
     @BeforeEach
     void setUp() {
         UserFixtures.resetUserCounter();
-    }
-
-    @AfterEach
-    public void cleanupDb() {
-        cryptoRepository.deleteAll();
-        sessionRepository.deleteAll();
-        userRepository.deleteAll();
     }
 
     @Test

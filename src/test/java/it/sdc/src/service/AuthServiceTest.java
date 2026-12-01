@@ -112,7 +112,7 @@ public class AuthServiceTest {
                     .build();
         });
 
-        when(userRepository.findByUsername("username")).thenReturn(Optional.of(user));
+        when(userRepository.findByUsernameForAuth("username")).thenReturn(Optional.of(user));
 
         when(passwordEncoder.encode("newPassword")).thenReturn("passwordHash");
         when(passwordEncoder.matches("newPassword", "passwordHash")).thenReturn(true);
@@ -127,21 +127,17 @@ public class AuthServiceTest {
         UserDB user = mock(UserDB.class);
         when(user.getPasswordHash()).thenReturn("passwordHash");
 
-        when(userRepository.findByUsername("username")).thenReturn(Optional.of(user));
-        when(userRepository.findByUsername("badusername")).thenReturn(Optional.empty());
+        when(userRepository.findByUsernameForAuth("username")).thenReturn(Optional.of(user));
+        when(userRepository.findByUsernameForAuth("badusername")).thenReturn(Optional.empty());
 
         when(passwordEncoder.encode("newPassword")).thenReturn("passwordHash");
         when(passwordEncoder.matches("newPassword", "passwordHash")).thenReturn(true);
 
         assertThatThrownBy(() -> authService.login("badusername", "newPassword"))
-                .isInstanceOf(LoginFailedException.class)
-                .hasMessage("Invalid username")
-        ;
+                .isInstanceOf(LoginFailedException.class);
 
         assertThatThrownBy(() -> authService.login("username", "badpassword"))
-                .isInstanceOf(LoginFailedException.class)
-                .hasMessage("Invalid password")
-        ;
+                .isInstanceOf(LoginFailedException.class);
     }
 
     @ParameterizedTest

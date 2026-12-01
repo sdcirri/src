@@ -185,7 +185,7 @@ public class SessionServiceTest {
         UserSessionDB userSession = mock(UserSessionDB.class);
         when(userSession.getRefreshTokenExpires()).thenReturn(Instant.now().plusSeconds(10000));
         when(userSession.getUser()).thenReturn(user);
-        when(userSessionRepository.findById(sessionId)).thenReturn(Optional.of(userSession));
+        when(userSessionRepository.findByIdForRefresh(sessionId)).thenReturn(Optional.of(userSession));
         when(userSessionRepository.save(any(UserSessionDB.class))).thenAnswer(invocation -> {
             UserSessionDB session = invocation.getArgument(0);
             return UserSessionDB.builder()
@@ -347,7 +347,7 @@ public class SessionServiceTest {
         when(oldSession.getId()).thenReturn(oldSessionId);
         when(oldSession.getUser()).thenReturn(user);
         when(oldSession.getRefreshTokenExpires()).thenReturn(Instant.now().plusSeconds(1));
-        when(userSessionRepository.findById(oldSessionId)).thenReturn(Optional.of(oldSession));
+        when(userSessionRepository.findByIdForRefresh(oldSessionId)).thenReturn(Optional.of(oldSession));
 
         sessionService.refreshAccessToken(oldSessionId);
 

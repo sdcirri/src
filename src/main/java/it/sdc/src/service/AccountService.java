@@ -113,9 +113,8 @@ public class AccountService {
             byte[] privateX25519,
             byte[] ivX25519
     ) {
-        UserDB user = userRepository.findById(userId).orElseThrow(
-                () -> new UserNotFoundException("User not found")
-        );
+        UserDB user = userRepository.findByIdForPasswordChange(userId)
+                .orElseThrow(() -> new UserNotFoundException("User not found"));
         user.setPasswordHash(passwordHash);
 
         UserCryptoDB crypto = user.getCrypto();

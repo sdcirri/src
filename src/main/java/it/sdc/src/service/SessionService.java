@@ -106,7 +106,7 @@ public class SessionService {
      */
     @Transactional
     public UserSessionDto refreshAccessToken(UUID sessionId) {
-        UserSessionDB session = userSessionRepository.findById(sessionId)
+        UserSessionDB session = userSessionRepository.findByIdForRefresh(sessionId)
                 .orElseThrow(() -> new LoginFailedException("Invalid refresh token"));
         if(Instant.now().isAfter(session.getRefreshTokenExpires()))
             throw new LoginFailedException("Invalid refresh token");

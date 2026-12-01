@@ -1,7 +1,9 @@
 package it.sdc.src.db.repositories;
 
 import it.sdc.src.db.entities.UserSessionDB;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -24,6 +26,10 @@ public interface UserSessionDBRepository extends JpaRepository<UserSessionDB, UU
         WHERE s.refreshToken = :token
     """)
     Optional<UserSessionDB> findByRefreshToken(@Param("token") byte[] token);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT s FROM UserSessionDB s WHERE s.id = :id")
+    Optional<UserSessionDB> findByIdForRefresh(@Param("id") UUID id);
 
     List<UserSessionDB> findAllByUser_Id(UUID userId);
 

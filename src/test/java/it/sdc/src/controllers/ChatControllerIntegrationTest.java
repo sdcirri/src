@@ -14,7 +14,6 @@ import it.sdc.src.dto.requests.MessageRequest;
 import it.sdc.src.service.mapping.MessageMapper;
 import it.sdc.src.test.BaseIntegrationTest;
 import it.sdc.src.test.fixtures.UserFixtures;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -157,14 +156,6 @@ public class ChatControllerIntegrationTest extends BaseIntegrationTest {
     @BeforeEach
     void setUp() {
         UserFixtures.resetUserCounter();
-    }
-
-    @AfterEach
-    public void cleanupDb() {
-        messageRepository.deleteAll();
-        chatRepository.deleteAll();
-        sessionRepository.deleteAll();
-        userRepository.deleteAll();
     }
 
     @Test
