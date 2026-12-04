@@ -21,7 +21,7 @@ public interface UserDBRepository extends JpaRepository<UserDB, UUID> {
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT u FROM UserDB u WHERE u.id = :id")
-    Optional<UserDB> findByIdForPasswordChange(@Param("id") UUID id);
+    Optional<UserDB> findByIdForUpdate(@Param("id") UUID id);
 
     @Query("""
         SELECT u FROM UserDB u WHERE u.id != :currentUserId

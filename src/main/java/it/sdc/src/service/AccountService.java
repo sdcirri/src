@@ -113,7 +113,7 @@ public class AccountService {
             byte[] privateX25519,
             byte[] ivX25519
     ) {
-        UserDB user = userRepository.findByIdForPasswordChange(userId)
+        UserDB user = userRepository.findByIdForUpdate(userId)
                 .orElseThrow(() -> new UserNotFoundException("User not found"));
         user.setPasswordHash(passwordHash);
 

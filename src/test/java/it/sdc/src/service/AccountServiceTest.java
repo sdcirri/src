@@ -163,7 +163,7 @@ public class AccountServiceTest {
 
         String newPasswordHash = "hash";
 
-        when(userRepository.findByIdForPasswordChange(userId)).thenReturn(Optional.of(user));
+        when(userRepository.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
 
         accountService.changeUserPassword(
                 userId, newPasswordHash, KEK_SALT,

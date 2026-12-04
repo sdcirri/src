@@ -150,7 +150,7 @@ public class UserServiceTest {
         UUID userId = UUID.randomUUID();
         String newDisplayName = "newDisplayName";
         UserDB user = mock(UserDB.class);
-        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+        when(userRepository.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
 
         ArgumentCaptor<String> displayNameCaptor = ArgumentCaptor.forClass(String.class);
         userService.setDisplayName(userId, newDisplayName);
@@ -161,7 +161,7 @@ public class UserServiceTest {
     @Test
     void setDisplayName_shouldThrowOnBadUserId() {
         UUID badUserId = UUID.randomUUID();
-        when(userRepository.findById(badUserId)).thenReturn(Optional.empty());
+        when(userRepository.findByIdForUpdate(badUserId)).thenReturn(Optional.empty());
         assertThatThrownBy(() -> userService.setDisplayName(badUserId, any(String.class))).isInstanceOf(UserNotFoundException.class);
     }
 
@@ -171,7 +171,7 @@ public class UserServiceTest {
         String oldUsername = "oldUsername", newUsername = "newUsername";
         UserDB user = mock(UserDB.class);
         when(user.getUsername()).thenReturn(oldUsername);
-        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+        when(userRepository.findByIdForUpdate(userId)).thenReturn(Optional.of(user));
 
         ArgumentCaptor<String> usernameCaptor = ArgumentCaptor.forClass(String.class);
         userService.changeUsername(userId, newUsername);
@@ -182,7 +182,7 @@ public class UserServiceTest {
     @Test
     void changeUsername_shouldThrowOnBadUserId() {
         UUID badUserId = UUID.randomUUID();
-        when(userRepository.findById(badUserId)).thenReturn(Optional.empty());
+        when(userRepository.findByIdForUpdate(badUserId)).thenReturn(Optional.empty());
         assertThatThrownBy(() -> userService.changeUsername(badUserId, any(String.class))).isInstanceOf(UserNotFoundException.class);
     }
 
@@ -193,7 +193,7 @@ public class UserServiceTest {
         String oldUsername = "oldUsername", newUsername = "newUsername";
 
         when(myUser.getUsername()).thenReturn(oldUsername);
-        when(userRepository.findById(myUserId)).thenReturn(Optional.of(myUser));
+        when(userRepository.findByIdForUpdate(myUserId)).thenReturn(Optional.of(myUser));
         doThrow(new DataIntegrityViolationException("Unique constraint violation"))
                 .when(userRepository)
                 .flush();
@@ -207,7 +207,7 @@ public class UserServiceTest {
         UserDB myUser = mock(UserDB.class);
         String oldUsername = "oldUsername", newUsername = "oldUsername";
         when(myUser.getUsername()).thenReturn(oldUsername);
-        when(userRepository.findById(myUserId)).thenReturn(Optional.of(myUser));
+        when(userRepository.findByIdForUpdate(myUserId)).thenReturn(Optional.of(myUser));
 
         userService.changeUsername(myUserId, newUsername);
         verify(userRepository, never()).existsByUsername(any());
@@ -221,7 +221,7 @@ public class UserServiceTest {
         byte[] propic = new byte[] {1, 2, 3, 4}, normalizedPropic =  new byte[] {5, 6, 7};
 
         when(proPicNormalizer.normalizeImage(propic)).thenReturn(normalizedPropic);
-        when(userRepository.findById(myUserId)).thenReturn(Optional.of(myUser));
+        when(userRepository.findByIdForUpdate(myUserId)).thenReturn(Optional.of(myUser));
 
         userService.setProPic(myUserId, propic);
         verify(myUser).setProPic(normalizedPropic);
@@ -230,7 +230,7 @@ public class UserServiceTest {
     @Test
     void setProPic_shouldThrowOnBadUserId() {
         UUID badUserId = UUID.randomUUID();
-        when(userRepository.findById(badUserId)).thenReturn(Optional.empty());
+        when(userRepository.findByIdForUpdate(badUserId)).thenReturn(Optional.empty());
         assertThatThrownBy(() -> userService.setProPic(badUserId, any(byte[].class))).isInstanceOf(UserNotFoundException.class);
     }
 }

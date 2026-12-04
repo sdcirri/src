@@ -100,7 +100,7 @@ public class UserService {
      */
     @Transactional
     public UserDto setDisplayName(UUID userId, String displayName) {
-        UserDB user = userRepository.findById(userId).orElseThrow(
+        UserDB user = userRepository.findByIdForUpdate(userId).orElseThrow(
                 () -> new UserNotFoundException("User not found")
         );
         user.setDisplayName(displayName);
@@ -117,7 +117,7 @@ public class UserService {
      */
     @Transactional
     public UserDto changeUsername(UUID userId, String username) {
-        UserDB user = userRepository.findById(userId).orElseThrow(
+        UserDB user = userRepository.findByIdForUpdate(userId).orElseThrow(
                 () -> new UserNotFoundException("User not found")
         );
         // Guarantee idempotency without stressing the DB too much
@@ -144,7 +144,7 @@ public class UserService {
      */
     @Transactional
     public UserDto setProPic(UUID userId, byte[] rawImage) throws IOException {
-        UserDB user = userRepository.findById(userId).orElseThrow(
+        UserDB user = userRepository.findByIdForUpdate(userId).orElseThrow(
                 () -> new UserNotFoundException("User not found")
         );
         user.setProPic(proPicNormalizer.normalizeImage(rawImage));
