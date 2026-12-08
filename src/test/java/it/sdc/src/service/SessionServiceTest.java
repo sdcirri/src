@@ -162,7 +162,7 @@ public class SessionServiceTest {
     }
 
     @Test
-    void invalidateSession_shouldEvictAgainAfterCommit() {
+    void invalidateSession_shouldRevokeAfterCommit() {
         UUID sessionId = UUID.randomUUID();
         UserSessionDB session = mock(UserSessionDB.class);
 
@@ -174,7 +174,8 @@ public class SessionServiceTest {
         List<TransactionSynchronization> synchronizations = TransactionSynchronizationManager.getSynchronizations();
         assertThat(synchronizations).hasSize(1);
         synchronizations.getFirst().afterCommit();
-        verify(tokenIntrospectionCache, times(2)).evict(session);
+        verify(tokenIntrospectionCache, times(1)).evict(session);
+        verify(tokenIntrospectionCache, times(1)).revoke(session);
     }
 
     @Test
@@ -334,7 +335,8 @@ public class SessionServiceTest {
         for (UUID sessionId : oldSessionIds)
             verify(webSocketSessionRegistry).revoke(sessionId);
 
-        verify(tokenIntrospectionCache, times(2)).evictAll(oldSessions);
+        verify(tokenIntrospectionCache, times(1)).evictAll(oldSessions);
+        verify(tokenIntrospectionCache, times(1)).revokeAll(oldSessions);
     }
 
     @Test

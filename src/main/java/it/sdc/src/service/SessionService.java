@@ -91,7 +91,7 @@ public class SessionService {
                 new TransactionSynchronization() {
                     @Override
                     public void afterCommit() {
-                        tokenIntrospectionCache.evict(session);
+                        tokenIntrospectionCache.revoke(session);
                         webSocketSessionRegistry.revoke(session.getId());
                     }
                 }
@@ -117,7 +117,7 @@ public class SessionService {
                 new TransactionSynchronization() {
                     @Override
                     public void afterCommit() {
-                        tokenIntrospectionCache.evict(session);
+                        tokenIntrospectionCache.revoke(session);
                         webSocketSessionRegistry.revoke(session.getId());
                     }
                 }
@@ -142,7 +142,7 @@ public class SessionService {
                 new TransactionSynchronization() {
                     @Override
                     public void afterCommit() {
-                        tokenIntrospectionCache.evictAll(oldSessions);
+                        tokenIntrospectionCache.revokeAll(oldSessions);
                         for (UserSessionDB session : oldSessions)
                             webSocketSessionRegistry.revoke(session.getId());
                     }

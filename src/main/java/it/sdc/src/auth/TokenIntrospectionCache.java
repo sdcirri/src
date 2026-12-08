@@ -4,6 +4,7 @@ import it.sdc.src.db.entities.UserSessionDB;
 import it.sdc.src.db.repositories.UserSessionDBRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.security.oauth2.server.resource.introspection.BadOpaqueTokenException;
 import org.springframework.stereotype.Component;
 
@@ -24,12 +25,19 @@ public class TokenIntrospectionCache {
     private final UserSessionDBRepository sessionRepository;
 
     private final RedisTemplate<String, UserPrincipal> redis;
+    private final StringRedisTemplate revocations;
 
     private static final String ACCESS_PREFIX = "src:auth:access:";
     private static final String REFRESH_PREFIX = "src:auth:refresh:";
+    private static final String REVOKED_PREFIX = "src:auth:revoked:";
 
     private static final Duration ACCESS_TTL = Duration.ofMinutes(5);
     private static final Duration REFRESH_TTL = Duration.ofMinutes(15);
+
+    private void ensureNotRevoked(UserPrincipal principal) {
+        if (revocations.hasKey(REVOKED_PREFIX + principal.getSessionId()))
+            throw new BadOpaqueTokenException("Revoked session");
+    }
 
     private static byte[] decodeToken(String token) {
         try {
@@ -88,6 +96,7 @@ public class TokenIntrospectionCache {
         if (cacheMiss)
             redis.opsForValue().set(key, principal, ttl);
 
+        ensureNotRevoked(principal);
         return principal;
     }
 
@@ -109,6 +118,20 @@ public class TokenIntrospectionCache {
         if (!keys.isEmpty()) {
             redis.delete(keys);
         }
+    }
+
+    public void revoke(UserSessionDB session) {
+        Instant expires = session.getAccessTokenExpires().isAfter(session.getRefreshTokenExpires())
+                ? session.getAccessTokenExpires()
+                : session.getRefreshTokenExpires();
+        Duration ttl = Duration.between(Instant.now(), expires);
+        if (ttl.compareTo(Duration.ZERO) > 0)
+            revocations.opsForValue().set(REVOKED_PREFIX + session.getId(), "1", ttl);
+        evict(session);
+    }
+
+    public void revokeAll(Collection<UserSessionDB> sessions) {
+        sessions.forEach(this::revoke);
     }
 
     private UserPrincipal loadAccess(String bearerToken) {

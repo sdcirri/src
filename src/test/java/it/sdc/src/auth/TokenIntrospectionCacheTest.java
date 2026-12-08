@@ -4,15 +4,22 @@ import it.sdc.src.db.entities.UserSessionDB;
 import it.sdc.src.db.repositories.UserSessionDBRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.server.resource.introspection.BadOpaqueTokenException;
 
 import java.time.Duration;
+import java.time.Instant;
 import java.util.Base64;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 import static it.sdc.src.test.fixtures.BearerAuthFixtures.*;
 import static it.sdc.src.test.fixtures.UserFixtures.mockUserWithId;
@@ -27,6 +34,8 @@ public class TokenIntrospectionCacheTest {
     private PasswordEncoder passwordEncoder;
     private RedisTemplate<String, UserPrincipal> redis;
     private ValueOperations<String, UserPrincipal> values;
+    private StringRedisTemplate revocations;
+    private ValueOperations<String, String> revocationValues;
 
     private static final Base64.Encoder ENCODER = Base64.getEncoder();
 
@@ -42,19 +51,30 @@ public class TokenIntrospectionCacheTest {
 
         redis = mock(RedisTemplate.class);
         values = mock(ValueOperations.class);
+        revocations = mock(StringRedisTemplate.class);
+        revocationValues = mock(ValueOperations.class);
         when(redis.opsForValue()).thenReturn(values);
+        when(revocations.opsForValue()).thenReturn(revocationValues);
 
-        cache = new TokenIntrospectionCache(userSessionRepository, redis);
+        cache = new TokenIntrospectionCache(userSessionRepository, redis, revocations);
     }
 
     private static String accessKey(SessionFixture fixture) {
-        return "src:auth:access:"
-                + ENCODER.encodeToString(sha512(fixture.plainAccessToken()));
+        return "src:auth:access:" + ENCODER.encodeToString(sha512(fixture.plainAccessToken()));
     }
 
     private static String refreshKey(SessionFixture fixture) {
-        return "src:auth:refresh:"
-                + ENCODER.encodeToString(sha512(fixture.plainRefreshToken()));
+        return "src:auth:refresh:" + ENCODER.encodeToString(sha512(fixture.plainRefreshToken()));
+    }
+
+    private static UserSessionDB session(Instant accessExpiry, Instant refreshExpiry) {
+        return UserSessionDB.builder()
+                .id(UUID.randomUUID())
+                .accessToken(new byte[]{1})
+                .refreshToken(new byte[]{2})
+                .accessTokenExpires(accessExpiry)
+                .refreshTokenExpires(refreshExpiry)
+                .build();
     }
 
     private static boolean principalRefersToUser(UserPrincipal principal, UserSessionDB userSession) {
@@ -63,6 +83,27 @@ public class TokenIntrospectionCacheTest {
                 principal.getSessionId().equals(userSession.getId()) &&
                 principal.getUsername().equals(userSession.getUser().getUsername()) &&
                 principal.getName().equals(userSession.getUser().getId().toString());
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void introspect_shouldRejectRevokedCachedPrincipal(boolean refresh) {
+        SessionFixture fixture = mockSessionFixture(mockUserWithId(passwordEncoder));
+        UserPrincipal principal = mockPrincipal(fixture.session());
+        String key = refresh ? refreshKey(fixture) : accessKey(fixture);
+        String token = ENCODER.encodeToString(refresh ? fixture.plainRefreshToken() : fixture.plainAccessToken());
+        String revokedKey = "src:auth:revoked:" + principal.getSessionId();
+
+        when(values.get(key)).thenReturn(principal);
+        when(revocations.hasKey(revokedKey)).thenReturn(true);
+
+        assertThatThrownBy(() -> {
+            if (refresh) cache.introspectRefreshToken(token);
+            else cache.introspectAccessToken(token);
+        }).isInstanceOf(BadOpaqueTokenException.class);
+
+        verifyNoInteractions(userSessionRepository);
+        verify(values, never()).set(anyString(), any(UserPrincipal.class), any(Duration.class));
     }
 
     @Test
@@ -289,5 +330,66 @@ public class TokenIntrospectionCacheTest {
     void evictAll_shouldDoNothingForEmptyCollection() {
         cache.evictAll(List.of());
         verifyNoInteractions(redis, values, userSessionRepository);
+    }
+
+    @Test
+    void revoke_shouldSetMarkerBeforeEvictingTokens() {
+        Instant before = Instant.now();
+        UserSessionDB session = session(before.plusSeconds(60), before.plusSeconds(600));
+        cache.revoke(session);
+        Instant after = Instant.now();
+
+        ArgumentCaptor<Duration> ttl = ArgumentCaptor.forClass(Duration.class);
+        InOrder order = inOrder(revocationValues, redis);
+        order.verify(revocationValues).set(
+                eq("src:auth:revoked:" + session.getId()), eq("1"), ttl.capture()
+        );
+        order.verify(redis).delete(argThat((java.util.Collection<String> keys) ->
+                keys.size() == 2 &&
+                        keys.contains("src:auth:access:" + ENCODER.encodeToString(session.getAccessToken())) &&
+                        keys.contains("src:auth:refresh:" + ENCODER.encodeToString(session.getRefreshToken()))
+        ));
+        assertThat(ttl.getValue()).isBetween(
+                Duration.between(after, session.getRefreshTokenExpires()),
+                Duration.between(before, session.getRefreshTokenExpires())
+        );
+    }
+
+    @Test
+    void revoke_shouldNotCreateMarkerForExpiredSession() {
+        UserSessionDB session = session(
+                Instant.now().minusSeconds(60),
+                Instant.now().minusSeconds(30)
+        );
+        cache.revoke(session);
+        verifyNoInteractions(revocationValues);
+        verify(redis).delete(anyCollection());
+    }
+
+    @Test
+    void revokeAll_shouldRevokeEverySession() {
+        SessionFixture first = mockSessionFixture(mockUserWithId(passwordEncoder));
+        SessionFixture second = mockSessionFixture(mockUserWithId(passwordEncoder));
+        cache.revokeAll(List.of(first.session(), second.session()));
+
+        for (SessionFixture fixture : List.of(first, second)) {
+            verify(revocationValues).set(
+                    eq("src:auth:revoked:" + fixture.session().getId()),
+                    eq("1"),
+                    any(Duration.class)
+            );
+        }
+        verify(redis, times(2)).delete(anyCollection());
+    }
+
+    @Test
+    void revoke_shouldNotEvictTokensIfMarkerWriteFails() {
+        SessionFixture fixture = mockSessionFixture(mockUserWithId(passwordEncoder));
+        doThrow(new IllegalStateException("Redis unavailable"))
+                .when(revocationValues)
+                .set(anyString(), eq("1"), any(Duration.class));
+
+        assertThatThrownBy(() -> cache.revoke(fixture.session())).isInstanceOf(IllegalStateException.class);
+        verify(redis, never()).delete(anyCollection());
     }
 }
