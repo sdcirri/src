@@ -227,8 +227,7 @@ public class SessionServiceTest {
 
         UserSessionDB userSession = mock(UserSessionDB.class);
         when(userSession.getRefreshTokenExpires()).thenReturn(Instant.now().minusSeconds(1));
-        when(userSessionRepository.findById(sessionId)).thenReturn(Optional.of(userSession));
-
+        when(userSessionRepository.findByIdForRefresh(sessionId)).thenReturn(Optional.of(userSession));
         assertThatThrownBy(() -> sessionService.refreshAccessToken(sessionId))
                 .isInstanceOf(LoginFailedException.class);
 
@@ -236,6 +235,7 @@ public class SessionServiceTest {
 
         verifyNoInteractions(tokenIntrospectionCache);
         verifyNoInteractions(webSocketSessionRegistry);
+        verify(userSession).getRefreshTokenExpires();
         verify(userSessionRepository, never()).save(any(UserSessionDB.class));
         verify(userSessionRepository, never()).delete(any(UserSessionDB.class));
     }
@@ -268,7 +268,7 @@ public class SessionServiceTest {
     void refreshAccessToken_rejectsInvalidRefreshTokenAndDoesNotMutateAnything() {
         UUID sessionId = UUID.randomUUID();
 
-        when(userSessionRepository.findById(sessionId)).thenReturn(Optional.empty());
+        when(userSessionRepository.findByIdForRefresh(sessionId)).thenReturn(Optional.empty());
         assertThatThrownBy(() -> sessionService.refreshAccessToken(sessionId))
                 .isInstanceOf(LoginFailedException.class);
 
