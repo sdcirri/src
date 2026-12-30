@@ -143,8 +143,7 @@ class ChatServiceTest {
         when(userRepository.findById(myUserId)).thenReturn(Optional.of(user1));
         when(userRepository.findById(contactId)).thenReturn(Optional.of(user2));
         when(chatRepository.findByUser1_IdAndUser2_Id(myUserId, contactId))
-                .thenReturn(Optional.empty());
-        when(chatRepository.save(any(ChatDB.class))).thenReturn(savedChat);
+                .thenReturn(Optional.of(savedChat));
         when(messageRepository.save(any(MessageDB.class))).thenReturn(savedMessage);
         when(messageMapper.toDto(savedMessage, myUserId)).thenReturn(expectedDto);
 
@@ -152,7 +151,7 @@ class ChatServiceTest {
 
         assertThat(result).isSameAs(expectedDto);
 
-        verify(chatRepository).save(any(ChatDB.class));
+        verify(chatRepository).insertIfAbsent(myUserId, contactId);
         verify(messageRepository).save(any(MessageDB.class));
         verify(messageMapper).toDto(savedMessage, myUserId);
     }
