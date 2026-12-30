@@ -35,11 +35,16 @@ import java.security.SecureRandom;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
 
 import static it.sdc.src.test.fixtures.BearerAuthFixtures.*;
 import static it.sdc.src.test.fixtures.UserFixtures.mockUser;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -51,7 +56,6 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureMockMvc
 public class ChatControllerIntegrationTest extends BaseIntegrationTest {
-
     private static final Base64.Encoder ENCODER = Base64.getEncoder();
 
     @Autowired
@@ -423,6 +427,44 @@ public class ChatControllerIntegrationTest extends BaseIntegrationTest {
                         .cookie(mockAccessCookie(session))
                         .content(objectMapper.writeValueAsString(mockMessageRequest()))
         ).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void sendMessage_noRaceConditionOnChatInitialization() throws Exception {
+        UserDB user1 = userRepository.save(mockUser(passwordEncoder)), user2 = userRepository.save(mockUser(passwordEncoder));
+        UserSessionDB session1 = sessionRepository.save(mockSession(user1)), session2 = sessionRepository.save(mockSession(user2));
+
+        try (ExecutorService executor = Executors.newFixedThreadPool(2)) {
+            Future<Boolean> future1 = executor.submit(() -> {
+                try {
+                    mockMvc.perform(
+                            post("/chats/{contactId}", user2.getId())
+                                    .with(csrf())
+                                    .contentType(MediaType.APPLICATION_JSON)
+                                    .cookie(mockAccessCookie(session1))
+                                    .content(objectMapper.writeValueAsString(mockMessageRequest()))
+                    ).andExpect(status().isCreated());
+                    return true;
+                } catch (Exception e) {
+                    return false;
+                }
+            });
+            Future<Boolean> future2 = executor.submit(() -> {
+                try {
+                    mockMvc.perform(
+                            post("/chats/{contactId}", user1.getId())
+                                    .with(csrf())
+                                    .contentType(MediaType.APPLICATION_JSON)
+                                    .cookie(mockAccessCookie(session2))
+                                    .content(objectMapper.writeValueAsString(mockMessageRequest()))
+                    ).andExpect(status().isCreated());
+                    return true;
+                } catch (Exception e) {
+                    return false;
+                }
+            });
+            assertTrue(future1.get(10, TimeUnit.SECONDS) && future2.get(10, TimeUnit.SECONDS));
+        }
     }
 
     @ParameterizedTest

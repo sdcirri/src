@@ -102,12 +102,8 @@ public class ChatService {
                 () -> new UserNotFoundException("User not found")
         );
 
-        ChatDB chat = chatRepository.findByUser1_IdAndUser2_Id(user1Id, user2Id)
-                .orElseGet(() -> chatRepository.save(ChatDB.builder()
-                        .user1(user1)
-                        .user2(user2)
-                        .build()
-                ));
+        chatRepository.insertIfAbsent(user1Id, user2Id);
+        ChatDB chat = chatRepository.findByUser1_IdAndUser2_Id(user1Id, user2Id).orElseThrow();
 
         MessageDB message = messageRepository.save(MessageDB.builder()
                         .chat(chat)
