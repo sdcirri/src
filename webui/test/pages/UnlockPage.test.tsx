@@ -54,8 +54,11 @@ describe('UnlockPage', () => {
         });
     });
 
-    it('shows wrong password on 403', async () => {
-        unlock.mockRejectedValueOnce(new ApiError(403, 'Forbidden'));
+    it.each([
+        ['403', new ApiError(403, 'Forbidden')],
+        ['decryption failure', Object.assign(new Error('Decryption failed'), { name: 'OperationError' })],
+    ])('shows wrong password on %s', async (_, error) => {
+        unlock.mockRejectedValueOnce(error);
         render(<UnlockPage />);
 
         fireEvent.submit(document.querySelector('#login-form')!);
