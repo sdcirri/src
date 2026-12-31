@@ -86,13 +86,13 @@ describe('ChangePasswordPage', () => {
         ['7 characters long', 'Short1!', 'Short1!', 'Password must be between 8 and 255 characters'],
         ['256 characters long', 'a'.repeat(256), 'a'.repeat(256), 'Password must be between 8 and 255 characters'],
         ['different from its confirmation', NEW_PASSWORD, 'Different1!', 'Passwords don\'t match'],
-    ])('rejects a new password that is %s', (_, newPassword, passwordConfirm, message) => {
+    ])('rejects a new password that is %s', async (_, newPassword, passwordConfirm, message) => {
         render(<ChangePasswordPage />);
 
         fill(OLD_PASSWORD, newPassword, passwordConfirm);
         submit();
 
-        expect(screen.getByText(message)).toBeInTheDocument();
+        expect(await screen.findByText(message)).toBeInTheDocument();
         expect(updatePassword).not.toHaveBeenCalled();
         expect(screen.getByRole('button', { name: 'Submit' })).toBeEnabled();
     });
@@ -156,7 +156,7 @@ describe('ChangePasswordPage', () => {
 
         fill(OLD_PASSWORD, NEW_PASSWORD, 'Different1!');
         submit();
-        expect(screen.getByText('Passwords don\'t match')).toBeInTheDocument();
+        expect(await screen.findByText('Passwords don\'t match')).toBeInTheDocument();
 
         fill();
         submit();
@@ -167,7 +167,7 @@ describe('ChangePasswordPage', () => {
         expect(screen.queryByText('Passwords don\'t match')).not.toBeInTheDocument();
     });
 
-    it('shakes the form on error', () => {
+    it('shakes the form on error', async () => {
         render(<ChangePasswordPage />);
         const form = document.querySelector('#login-form')!;
         expect(form).not.toHaveClass('form-shake');
@@ -175,6 +175,8 @@ describe('ChangePasswordPage', () => {
         fill(OLD_PASSWORD, NEW_PASSWORD, 'Different1!');
         submit();
 
-        expect(form).toHaveClass('form-shake');
+        await waitFor(() => {
+            expect(form).toHaveClass('form-shake');
+        });
     });
 });

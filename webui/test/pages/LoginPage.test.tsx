@@ -51,13 +51,13 @@ describe('LoginPage', () => {
     it.each([
         ['te', 'password'],
         ['tester', 'short'],
-    ])('rejects invalid credentials without calling signIn', (username, password) => {
+    ])('rejects invalid credentials without calling signIn', async (username, password) => {
         render(<LoginPage />);
         fill(username, password);
 
         submit();
 
-        expect(screen.getByText('Username or password is wrong')).toBeInTheDocument();
+        expect(await screen.findByText('Username or password is wrong')).toBeInTheDocument();
         expect(document.querySelector('#login-form')).toHaveClass('form-shake');
         expect(signIn).not.toHaveBeenCalled();
     });

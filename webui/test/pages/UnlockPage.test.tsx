@@ -76,7 +76,7 @@ describe('UnlockPage', () => {
 
         fireEvent.submit(document.querySelector('#login-form')!);
 
-        expect(await screen.findByText('Unable to complete registration')).toBeInTheDocument();
+        expect(await screen.findByText('Unable to unlock the application')).toBeInTheDocument();
     });
 
 });

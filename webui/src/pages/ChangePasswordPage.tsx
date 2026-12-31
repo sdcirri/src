@@ -1,90 +1,39 @@
-import { type SubmitEvent, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router';
 
-import { M3LoadingIndicator } from '@alerix/m3-loading-indicator/react';
-
+import FormPage from '@/components/FormPage.tsx';
 import { useSession } from '@/session/useSession.ts';
 import { ApiError } from '@/api/types.ts';
-
-import '@/css/forms.css';
-import '@/css/main.css';
 
 function ChangePasswordPage() {
     const { session, updatePassword } = useSession();
     const navigate = useNavigate();
-    const [error, setError] = useState<string | null>(null);
-    const [shake, setShake] = useState(false);
-    const [pending, setPending] = useState(false);
 
-    function showError(message: string) {
-        setError(message);
-        setShake(false);
-        requestAnimationFrame(() => setShake(true));
-    }
-
-    async function onSubmit(e: SubmitEvent<HTMLFormElement>) {
-        e.preventDefault();
-        const data = new FormData(e.currentTarget);
+    async function onSubmit(data: FormData) {
         const oldPassword = String(data.get('oldPassword') ?? '');
         const newPassword = String(data.get('newPassword') ?? '');
         const passwordConfirm = String(data.get('passwordConfirm') ?? '');
 
-        setError(null);
-        setPending(true);
-
-        if (newPassword === oldPassword) {
-            showError('New password is the same as the old password');
-            setPending(false);
-            return;
-        }
-        if (newPassword.length < 8 || newPassword.length > 255) {
-            showError('Password must be between 8 and 255 characters');
-            setPending(false);
-            return;
-        }
-        if (newPassword !== passwordConfirm) {
-            showError('Passwords don\'t match');
-            setPending(false);
-            return;
-        }
+        if (newPassword === oldPassword) return 'New password is the same as the old password';
+        if (newPassword.length < 8 || newPassword.length > 255) return 'Password must be between 8 and 255 characters';
+        if (newPassword !== passwordConfirm) return 'Passwords don\'t match';
 
         try {
             await updatePassword(oldPassword, newPassword);
-            navigate(-1);
         } catch (err) {
-            if (err instanceof Error && err.name === 'OperationError') {    // old keys can't be decrypted
-                showError('Wrong password');
-            } else if (!(err instanceof ApiError)) {
-                showError('Unable to change your password');
-            } else {
-                switch (err.status) {
-                    case 403:
-                        showError('Wrong password');
-                        break;
-                    case 400:
-                        showError('Password too weak');
-                        break;
-                    default:
-                        showError('Unable to change your password');
-                }
-            }
-        } finally {
-            setPending(false);
+            if (err instanceof Error && err.name === 'OperationError') return 'Wrong password';    // old keys can't be decrypted
+            if (err instanceof ApiError && err.status === 403) return 'Wrong password';
+            if (err instanceof ApiError && err.status === 400) return 'Password too weak';
+            return 'Unable to change your password';
         }
+        navigate(-1);
+        return null;
     }
 
     if (session.status !== 'unlocked') return <Navigate to='/' replace />;
 
     return (
-        <div id='root-container' className='center'>
-            <form
-                id='login-form'
-                className={shake ? 'form center form-shake' : 'form center'}
-                onSubmit={onSubmit}
-                onAnimationEnd={(e) => { if (e.target === e.currentTarget) setShake(false); }}
-            >
-                <h4>Update your password</h4>
-                {error && <p className='form-error'>{error}</p>}
+        <FormPage title='Update your password' onSubmit={onSubmit}>
+            {pending => <>
                 <label htmlFor='oldPassword'>Old password</label>
                 <input id='oldPassword' type='password' name='oldPassword' placeholder='Old password' />
                 <label htmlFor='newPassword'>New password</label>
@@ -93,9 +42,8 @@ function ChangePasswordPage() {
                 <input id='passwordConfirm' type='password' name='passwordConfirm' placeholder='New password' />
                 <button type='submit' disabled={pending}>Submit</button>
                 <button type='button' onClick={() => navigate(-1)} disabled={pending}>Cancel</button>
-                {pending && <M3LoadingIndicator size={128} className='spinner' />}
-            </form>
-        </div>
+            </>}
+        </FormPage>
     )
 }
 

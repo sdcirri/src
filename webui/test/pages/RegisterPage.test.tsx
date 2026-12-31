@@ -74,13 +74,13 @@ describe('RegisterPage', () => {
         ['bad username', 'no spaces', '', 'password', 'password', 'Bad username'],
         ['short password', 'tester', '', 'short', 'short', 'Password must be between 8 and 255 characters'],
         ['password mismatch', 'tester', '', 'password', 'different', "Passwords don't match"],
-    ])('rejects %s locally', (_, username, displayName, password, passwordConfirm, expected) => {
+    ])('rejects %s locally', async (_, username, displayName, password, passwordConfirm, expected) => {
         render(<RegisterPage />);
         fill(username, displayName, password, passwordConfirm);
 
         submit();
 
-        expect(screen.getByText(expected)).toBeInTheDocument();
+        expect(await screen.findByText(expected)).toBeInTheDocument();
         expect(signUp).not.toHaveBeenCalled();
     });
 
