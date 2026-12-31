@@ -38,6 +38,10 @@ vi.mock('@/pages/MainPage.tsx', () => ({
     default: () => <div>Main page</div>,
 }));
 
+vi.mock('@/pages/ChangePasswordPage.tsx', () => ({
+    default: () => <div>Change password page</div>,
+}));
+
 import App from '@/App.tsx';
 
 function mockStatus(status: string) {
@@ -111,5 +115,11 @@ describe('App', () => {
         mockStatus('unlocked');
         renderApp('/whatever');
         expect(await screen.findByText('Main page')).toBeInTheDocument();
+    });
+
+    it('renders the change password page for unlocked users', () => {
+        mockStatus('unlocked');
+        renderApp('/password');
+        expect(screen.getByText('Change password page')).toBeInTheDocument();
     });
 });

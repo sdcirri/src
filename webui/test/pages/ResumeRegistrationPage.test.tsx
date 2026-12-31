@@ -61,6 +61,7 @@ describe('ResumeRegistrationPage', () => {
         fireEvent.submit(document.querySelector('#login-form')!);
 
         expect(await screen.findByText('Wrong password')).toBeInTheDocument();
+        expect(document.querySelector('#login-form')).toHaveClass('form-shake');
     });
 
     it.each([

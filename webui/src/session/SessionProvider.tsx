@@ -1,7 +1,7 @@
-import { useEffect, useState, useRef, type ReactNode } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 
-import { finalizeRegistration, login, logout, register } from '@/api/auth.ts';
-import { ApiError, type UserDto, type MessageDto } from '@/api/types.ts';
+import { changePassword, finalizeRegistration, login, logout, register } from '@/api/auth.ts';
+import { ApiError, type MessageDto, type UserDto } from '@/api/types.ts';
 import { getMyCryptoSpecs, getUserInfo } from '@/api/users.ts';
 import { connectMessages } from '@/api/ws.ts';
 
@@ -85,6 +85,18 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         }
     }
 
+    async function updatePassword(oldPassword: string, newPassword: string) {
+        const newSpecs = await changePassword(oldPassword, newPassword, session.crypto!);
+        const keys = await decryptKeys(newSpecs, newPassword);
+        const { user } = session;
+        setSession({
+            status: 'unlocked',
+            user,
+            crypto: newSpecs,
+            keys,
+        })
+    }
+
     useEffect(() => {
         let cancelled = false;
 
@@ -116,7 +128,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
             updateUser,
             resumeRegistration,
             wsSubscribe,
-            retryBootstrap
+            retryBootstrap,
+            updatePassword,
         }}>
             {children}
         </SessionContext.Provider>

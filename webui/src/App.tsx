@@ -11,6 +11,7 @@ import LoginPage from '@/pages/LoginPage.tsx';
 import MainPage from '@/pages/MainPage.tsx';
 
 import '@/css/main.css';
+import ChangePasswordPage from "@/pages/ChangePasswordPage.tsx";
 
 function App() {
     const { session } = useSession();
@@ -36,6 +37,7 @@ function App() {
             return (
                 <Routes>
                     <Route path='/' element={<MainPage />} />
+                    <Route path='/password' element={<ChangePasswordPage />} />
                     <Route path='*' element={<Navigate to='/' replace />} />
                 </Routes>
             );

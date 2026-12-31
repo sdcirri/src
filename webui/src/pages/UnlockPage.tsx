@@ -29,7 +29,8 @@ function UnlockPage() {
         try {
             await unlock(password);
         } catch (err) {
-            if (err instanceof ApiError && err.status === 403)
+            if ((err instanceof Error && err.name === 'OperationError') ||
+                (err instanceof ApiError && err.status === 403))
                 showError('Wrong password');
             else
                 showError('Unable to complete registration');

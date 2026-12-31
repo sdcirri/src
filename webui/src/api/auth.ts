@@ -52,10 +52,11 @@ function toChangePasswordRequest(oldPassword: string, newPassword: string, specs
     }
 }
 
-export async function changePassword(oldPassword: string, newPassword: string, oldCrypto: UserCryptoDto): Promise<void> {
+export async function changePassword(oldPassword: string, newPassword: string, oldCrypto: UserCryptoDto): Promise<UserCryptoDto> {
     const newSpecs = await reEncryptSpecs(oldPassword, newPassword, oldCrypto);
-    return request<void>('/auth/me/password', {
+    await request<void>('/auth/me/password', {
         method: 'POST',
         body: JSON.stringify(toChangePasswordRequest(oldPassword, newPassword, newSpecs)),
-    })
+    });
+    return newSpecs;
 }

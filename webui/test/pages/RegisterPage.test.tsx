@@ -115,6 +115,7 @@ describe('RegisterPage', () => {
         submit();
 
         expect(await screen.findByText(expected)).toBeInTheDocument();
+        expect(document.querySelector('#login-form')).toHaveClass('form-shake');
         expect(navigate).not.toHaveBeenCalled();
     });
 

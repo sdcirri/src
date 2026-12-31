@@ -1,12 +1,15 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { changeDisplayName, changeUsername, useSession, updateUser } = vi.hoisted(() => ({
+const { navigate, changeDisplayName, changeUsername, useSession, updateUser } = vi.hoisted(() => ({
+    navigate: vi.fn(),
     changeDisplayName: vi.fn(),
     changeUsername: vi.fn(),
     useSession: vi.fn(),
     updateUser: vi.fn(),
 }));
+
+vi.mock('react-router', () => ({ useNavigate: () => navigate }));
 
 vi.mock('@/api/users.ts', () => ({
     changeDisplayName,
@@ -27,6 +30,7 @@ const USER = {
 
 describe('AccountPopover', () => {
     beforeEach(() => {
+        navigate.mockReset();
         changeDisplayName.mockReset();
         changeUsername.mockReset();
         useSession.mockReset();
@@ -217,5 +221,16 @@ describe('AccountPopover', () => {
         render(<AccountPopover />);
 
         expect(screen.getByLabelText('Display name')).toHaveValue('');
+    });
+
+    it('navigates to change password page when button pressed', () => {
+        render(<AccountPopover />);
+
+        fireEvent.click(screen.getByRole('button', { name: 'My account' }));
+        fireEvent.change(screen.getByLabelText('Username'), { target: { value: 'bob' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Change your password' }));
+
+        expect(navigate).toHaveBeenCalledWith('/password');
+        expect(changeUsername).not.toHaveBeenCalled();      // Check that button does not submit the form
     });
 });

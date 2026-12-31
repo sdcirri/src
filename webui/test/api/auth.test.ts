@@ -150,8 +150,9 @@ describe('changePassword', () => {
         reEncryptSpecs.mockResolvedValue(newCrypto);
         request.mockResolvedValue(undefined);
 
-        await changePassword('Password1!', 'NewPassw0rd!1', oldCrypto);
+        const result = await changePassword('Password1!', 'NewPassw0rd!1', oldCrypto);
 
+        expect(result).toEqual(newCrypto);
         expect(reEncryptSpecs).toHaveBeenCalledWith('Password1!', 'NewPassw0rd!1', oldCrypto);
         expect(request).toHaveBeenCalledWith('/auth/me/password', {
             method: 'POST',

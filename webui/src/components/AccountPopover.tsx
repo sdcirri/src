@@ -1,4 +1,5 @@
 import { type SubmitEvent, useState } from 'react';
+import { useNavigate } from 'react-router';
 
 import AccountCircle from '@material-symbols/svg-400/rounded/account_circle.svg?react';
 
@@ -10,6 +11,7 @@ import '@/css/forms.css';
 
 function AccountPopover() {
     const { session, updateUser } = useSession();
+    const navigate = useNavigate();
     const [accountOpen, setAccountOpen] = useState(false);
 
     async function onSubmit(e: SubmitEvent<HTMLFormElement>) {
@@ -67,6 +69,7 @@ function AccountPopover() {
                         />
                         <button type='submit'>Save</button>
                         <button type='button' onClick={() => setAccountOpen(false)}>Cancel</button>
+                        <button type='button' onClick={() => navigate('/password')}>Change your password</button>
                     </form>
                 </div>
             )}

@@ -14,4 +14,5 @@ export const SessionContext = createContext<{
     resumeRegistration: (password: string) => Promise<void>;
     wsSubscribe: (listener: (message: MessageDto) => void) => () => void;
     retryBootstrap: () => Promise<void>;
+    updatePassword: (password: string, passwordConfirm: string) => Promise<void>;
 } | null>(null);
