@@ -11,6 +11,8 @@ import it.sdc.src.dto.UserCryptoDto;
 import it.sdc.src.dto.UserDto;
 import it.sdc.src.dto.requests.accountedits.DisplayNameChangeRequest;
 import it.sdc.src.dto.requests.accountedits.UsernameChangeRequest;
+import it.sdc.src.service.ObjectStorageService;
+import it.sdc.src.service.ProPicNormalizer;
 import it.sdc.src.service.mapping.UserCryptoMapper;
 import it.sdc.src.service.mapping.UserMapper;
 import it.sdc.src.test.BaseIntegrationTest;
@@ -77,6 +79,12 @@ public class UserControllerIntegrationTest extends BaseIntegrationTest {
 
     @Autowired
     PasswordEncoder passwordEncoder;
+
+    @Autowired
+    ObjectStorageService objectStorageService;
+
+    @Autowired
+    ProPicNormalizer proPicNormalizer;
 
     @BeforeEach
     void setUp() {
@@ -349,7 +357,6 @@ public class UserControllerIntegrationTest extends BaseIntegrationTest {
         ).andExpect(status().isUnauthorized());
     }
 
-
     @Test
     void setUsername_shouldChangeOwnUsername() throws Exception {
         UserDB myUser = userRepository.save(mockUser(passwordEncoder));
@@ -438,15 +445,68 @@ public class UserControllerIntegrationTest extends BaseIntegrationTest {
     }
 
     @Test
+    void getProPic_shouldGetUserProPic() throws Exception {
+        UserDB myUser = mockUser(passwordEncoder);
+        myUser = userRepository.save(myUser);
+        UserSessionDB mySession = sessionRepository.save(mockSession(myUser));
+
+        byte[] proPicToSet = proPicNormalizer.normalizeImage(createPngImage(256, 256, Color.GREEN));
+        objectStorageService.putProPic(myUser.getId(), proPicToSet);
+
+        MvcResult result = mockMvc.perform(
+                get("/users/{userId}/propic", myUser.getId())
+                        .with(csrf())
+                        .cookie(mockAccessCookie(mySession))
+        ).andExpect(status().isOk()).andReturn();
+        byte[] proPic = result.getResponse().getContentAsByteArray();
+
+        assertThat(proPic).containsExactly(proPicToSet);
+    }
+
+    @Test
+    void getProPic_shouldGetOtherUserProPic() throws Exception {
+        UserDB myUser = mockUser(passwordEncoder), otherUser = mockUser(passwordEncoder);
+        myUser = userRepository.save(myUser);
+        otherUser = userRepository.save(otherUser);
+        UserSessionDB mySession = sessionRepository.save(mockSession(myUser));
+
+        byte[] proPicToSet = proPicNormalizer.normalizeImage(createPngImage(256, 256, Color.GREEN));
+        objectStorageService.putProPic(otherUser.getId(), proPicToSet);
+
+        MvcResult result = mockMvc.perform(
+                get("/users/{userId}/propic", otherUser.getId())
+                        .with(csrf())
+                        .cookie(mockAccessCookie(mySession))
+        ).andExpect(status().isOk()).andReturn();
+        byte[] proPic = result.getResponse().getContentAsByteArray();
+
+        assertThat(proPic).containsExactly(proPicToSet);
+    }
+
+    @Test
+    void getProPic_shouldErrorOnNonexistingUserId() throws Exception {
+        UserDB myUser = mockUser(passwordEncoder);
+        myUser = userRepository.save(myUser);
+        UserSessionDB mySession = sessionRepository.save(mockSession(myUser));
+        UUID badUserId = UUID.randomUUID();
+        while (badUserId.equals(myUser.getId())) badUserId = UUID.randomUUID();
+
+        mockMvc.perform(
+                get("/users/{userId}/propic", badUserId)
+                        .with(csrf())
+                        .cookie(mockAccessCookie(mySession))
+        ).andExpect(status().isNotFound());
+    }
+
+    @Test
     void setProPic_shouldSetUserProPic() throws Exception {
         UserDB myUser = mockUser(passwordEncoder);
         myUser = userRepository.save(myUser);
         UserSessionDB mySession = sessionRepository.save(mockSession(myUser));
 
-        byte[] newProPic = createPngImage(256, 256, Color.GREEN);
-
+        byte[] proPicToSet = createPngImage(256, 256, Color.GREEN);
         MockMultipartFile mockMultipartFile = new MockMultipartFile(
-                "image", "photo.png", "image/png", newProPic
+                "image", "photo.png", "image/png", proPicToSet
         );
 
         mockMvc.perform(
@@ -454,9 +514,16 @@ public class UserControllerIntegrationTest extends BaseIntegrationTest {
                         .with(csrf())
                         .cookie(mockAccessCookie(mySession))
                         .file(mockMultipartFile)
-        ).andExpect(status().isOk());
+        ).andExpect(status().isNoContent());
 
-        // TODO: get user propic and compare
+       MvcResult result = mockMvc.perform(
+               get("/users/{userId}/propic", myUser.getId())
+                       .with(csrf())
+                       .cookie(mockAccessCookie(mySession))
+       ).andExpect(status().isOk()).andReturn();
+       byte[] proPic = result.getResponse().getContentAsByteArray();
+
+       assertThat(proPic).containsExactly(proPicNormalizer.normalizeImage(proPicToSet));
     }
 
     @Test
@@ -501,6 +568,67 @@ public class UserControllerIntegrationTest extends BaseIntegrationTest {
                 multipart(HttpMethod.PUT, "/users/me/propic")
                         .with(csrf())
                         .file(mockMultipartFile)
+        ).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void deleteProPic_shouldDeleteUserProPic() throws Exception {
+        UserDB myUser = mockUser(passwordEncoder);
+        myUser = userRepository.save(myUser);
+        UserSessionDB mySession = sessionRepository.save(mockSession(myUser));
+
+        byte[] proPicToSet = proPicNormalizer.normalizeImage(createPngImage(256, 256, Color.GREEN));
+        objectStorageService.putProPic(myUser.getId(), proPicToSet);
+
+        mockMvc.perform(
+                delete("/users/me/propic")
+                        .with(csrf())
+                        .cookie(mockAccessCookie(mySession))
+        ).andExpect(status().isNoContent());
+        MvcResult result = mockMvc.perform(
+                get("/users/{userId}/propic", myUser.getId())
+                        .with(csrf())
+                        .cookie(mockAccessCookie(mySession))
+        ).andExpect(status().isOk()).andReturn();
+        byte[] proPic = result.getResponse().getContentAsByteArray();
+
+        assertThat(proPic).isEmpty();
+    }
+
+    @Test
+    void deleteProPic_isIdempotent() throws Exception {
+        UserDB myUser = mockUser(passwordEncoder);
+        myUser = userRepository.save(myUser);
+        UserSessionDB mySession = sessionRepository.save(mockSession(myUser));
+        // no profile picture set
+
+        MvcResult result = mockMvc.perform(
+                get("/users/{userId}/propic", myUser.getId())
+                        .with(csrf())
+                        .cookie(mockAccessCookie(mySession))
+        ).andExpect(status().isOk()).andReturn();
+        byte[] proPic = result.getResponse().getContentAsByteArray();
+        assertThat(proPic).isEmpty();
+
+        mockMvc.perform(
+                delete("/users/me/propic")
+                        .with(csrf())
+                        .cookie(mockAccessCookie(mySession))
+        ).andExpect(status().isNoContent());
+        result = mockMvc.perform(
+                get("/users/{userId}/propic", myUser.getId())
+                        .with(csrf())
+                        .cookie(mockAccessCookie(mySession))
+        ).andExpect(status().isOk()).andReturn();
+        proPic = result.getResponse().getContentAsByteArray();
+
+        assertThat(proPic).isEmpty();
+    }
+
+    @Test
+    void deleteProPic_requiresAuth() throws Exception {
+        mockMvc.perform(
+                delete("/users/me/propic").with(csrf())
         ).andExpect(status().isUnauthorized());
     }
 
