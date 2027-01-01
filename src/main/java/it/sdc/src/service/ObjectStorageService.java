@@ -28,7 +28,7 @@ public class ObjectStorageService {
      * @param userId the user ID
      * @return the profile picture bytes, if the user has set it
      */
-    public Optional<byte[]> getPropic(UUID userId) {
+    public Optional<byte[]> getProPic(UUID userId) {
         var request = GetObjectRequest.builder()
                 .bucket(properties.avatarBucket())
                 .key(key(userId))
@@ -46,7 +46,7 @@ public class ObjectStorageService {
      * @param userId the user ID
      * @param propic the profile picture to set
      */
-    public void putPropic(UUID userId, byte[] propic) {
+    public void putProPic(UUID userId, byte[] propic) {
         var request = PutObjectRequest.builder()
                 .bucket(properties.avatarBucket())
                 .key(key(userId))
@@ -60,7 +60,7 @@ public class ObjectStorageService {
      * so this operation is irreversible!
      * @param userId the user ID
      */
-    public void deletePropic(UUID userId) {
+    public void deleteProPic(UUID userId) {
         var request = DeleteObjectRequest.builder()
                 .bucket(properties.avatarBucket())
                 .key(key(userId))

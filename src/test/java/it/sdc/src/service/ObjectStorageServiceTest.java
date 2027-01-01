@@ -49,7 +49,7 @@ public class ObjectStorageServiceTest {
             ResponseBytes.fromByteArray(GetObjectResponse.builder().build(), expected)
         );
 
-        Optional<byte[]> result = objectStorageService.getPropic(userId);
+        Optional<byte[]> result = objectStorageService.getProPic(userId);
         assertThat(result).isNotEmpty();
         assertThat(result).contains(expected);
         verify(s3Client).getObjectAsBytes(
@@ -63,7 +63,7 @@ public class ObjectStorageServiceTest {
         when(s3Client.getObjectAsBytes(any(GetObjectRequest.class)))
                 .thenThrow(NoSuchKeyException.builder().build());
 
-        Optional<byte[]> result = objectStorageService.getPropic(UUID.randomUUID());
+        Optional<byte[]> result = objectStorageService.getProPic(UUID.randomUUID());
         assertThat(result).isEmpty();
     }
 
@@ -71,7 +71,7 @@ public class ObjectStorageServiceTest {
     void getPropic_propagatesS3Errors() {
         when(s3Client.getObjectAsBytes(any(GetObjectRequest.class))).thenThrow(GENERIC_S3_ERROR);
 
-        assertThatThrownBy(() -> objectStorageService.getPropic(UUID.randomUUID()))
+        assertThatThrownBy(() -> objectStorageService.getProPic(UUID.randomUUID()))
                 .isSameAs(GENERIC_S3_ERROR);
     }
 
@@ -81,7 +81,7 @@ public class ObjectStorageServiceTest {
         byte[] image = {1, 2, 3};
         var captor = ArgumentCaptor.forClass(RequestBody.class);
 
-        objectStorageService.putPropic(userId, image);
+        objectStorageService.putProPic(userId, image);
 
         verify(s3Client).putObject(
                 argThat((PutObjectRequest request) ->
@@ -98,8 +98,8 @@ public class ObjectStorageServiceTest {
         UUID userId = UUID.randomUUID();
         byte[] image1 = {1, 2, 3}, image2 = {4, 5, 6};
 
-        objectStorageService.putPropic(userId, image1);
-        objectStorageService.putPropic(userId, image2);
+        objectStorageService.putProPic(userId, image1);
+        objectStorageService.putProPic(userId, image2);
 
         verify(s3Client, times(2)).putObject(
                 argThat((PutObjectRequest request) -> request.key().equals(userId + ".jpg")),
@@ -109,7 +109,7 @@ public class ObjectStorageServiceTest {
 
     @Test
     void putPropic_shouldSetCorrectContentType() {
-        objectStorageService.putPropic(UUID.randomUUID(), new byte[]{1, 2, 3});
+        objectStorageService.putProPic(UUID.randomUUID(), new byte[]{1, 2, 3});
 
         verify(s3Client).putObject(
                 argThat((PutObjectRequest request) -> request.contentType().equals("image/jpeg")),
@@ -121,7 +121,7 @@ public class ObjectStorageServiceTest {
     void putPropic_propagatesS3Errors() {
         when(s3Client.putObject(any(PutObjectRequest.class), any(RequestBody.class))).thenThrow(GENERIC_S3_ERROR);
 
-        assertThatThrownBy(() -> objectStorageService.putPropic(UUID.randomUUID(), new byte[]{1, 2, 3}))
+        assertThatThrownBy(() -> objectStorageService.putProPic(UUID.randomUUID(), new byte[]{1, 2, 3}))
                 .isSameAs(GENERIC_S3_ERROR);
     }
 
@@ -129,7 +129,7 @@ public class ObjectStorageServiceTest {
     void deletePropic_deletesObject() {
         UUID userId = UUID.randomUUID();
 
-        objectStorageService.deletePropic(userId);
+        objectStorageService.deleteProPic(userId);
 
         verify(s3Client).deleteObject(
                 argThat((DeleteObjectRequest request) ->
@@ -141,7 +141,7 @@ public class ObjectStorageServiceTest {
     void deletePropic_propagatesS3Errors() {
         when(s3Client.deleteObject(any(DeleteObjectRequest.class))).thenThrow(GENERIC_S3_ERROR);
 
-        assertThatThrownBy(() -> objectStorageService.deletePropic(UUID.randomUUID()))
+        assertThatThrownBy(() -> objectStorageService.deleteProPic(UUID.randomUUID()))
                 .isSameAs(GENERIC_S3_ERROR);
     }
 }
