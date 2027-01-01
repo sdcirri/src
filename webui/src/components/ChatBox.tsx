@@ -2,14 +2,15 @@ import { useEffect, useState } from 'react';
 
 import type { ChatDto, ContactCryptoDto, MessageDto, UserDto } from '@/api/types.ts';
 import { getContactCryptoSpecs, getUserInfo } from '@/api/users.ts';
-import {getChat, readMessages, sendMessage} from '@/api/chat.ts';
+import { getChat, readMessages, sendMessage } from '@/api/chat.ts';
 
 import { fromBase64 } from '@/crypto/common.ts';
 
-import AccountCircleFill from '@material-symbols/svg-400/rounded/account_circle-fill.svg?react';
 import SendFill from '@material-symbols/svg-400/rounded/send-fill.svg?react';
 
 import MessageHistory from '@/components/MessageHistory.tsx';
+import UserAvatar from '@/components/UserAvatar.tsx';
+
 import { useSession } from '@/session/useSession.ts';
 
 import '@/css/main.css';
@@ -110,16 +111,7 @@ function ChatBox({ chat }: { chat: ChatDto | null }) {
     return (
         <div id='chat-container'>
             <div id='chat-header'>
-                {
-                    contact && (
-                        contact.proPic &&
-                            <img
-                                src={`data:image/jpg;base64,${contact.proPic}`}
-                                alt={`${contact.username}'s propic`}
-                            />
-                        ||  <AccountCircleFill />
-                    ) || ''
-                }
+                { contact && <UserAvatar userId={contact.id} /> || '' }
                 { contact && <p id='chat-user'>{contact.displayName ?? contact.username}</p> }
             </div>
             {

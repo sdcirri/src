@@ -90,7 +90,6 @@ const CONTACT: UserDto = {
     id: 'contact-id',
     username: 'alice',
     displayName: 'Alice',
-    proPic: null,
 };
 
 const CONTACT_CRYPTO: ContactCryptoDto = {
@@ -198,14 +197,16 @@ describe('ChatBox', () => {
         render(<ChatBox chat={CHAT} />);
 
         expect(await screen.findByText('alice')).toBeInTheDocument();
-        expect(screen.getByRole('img', { name: "alice's propic" }))
-            .toHaveAttribute('src', 'data:image/jpg;base64,picture');
+        expect(document.querySelector('#chat-header img'))
+            .toHaveAttribute('src', '/api/users/contact-id/propic');
     });
 
     it('renders the fallback avatar when profile picture is missing', async () => {
         render(<ChatBox chat={CHAT} />);
 
         await screen.findByText('Alice');
+        const avatar = document.querySelector('#chat-header img')!;
+        fireEvent.error(avatar);
 
         expect(document.querySelector('#chat-header svg')).not.toBeNull();
     });

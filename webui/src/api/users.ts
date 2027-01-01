@@ -34,12 +34,16 @@ export async function changeUsername(newUsername: string): Promise<UserDto> {
     });
 }
 
-export async function changeProPic(image: File | Blob): Promise<UserDto> {
+export async function changeProPic(image: File | Blob): Promise<void> {
     const formData = new FormData();
     formData.append('image', image);
 
-    return request<UserDto>('/users/me/propic', {
+    return request<void>('/users/me/propic', {
         method: 'PUT',
         body: formData,
     });
+}
+
+export async function deleteProPic(): Promise<void> {
+    return request<void>('/users/me/propic', { method: 'DELETE' });
 }

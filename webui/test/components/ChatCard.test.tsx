@@ -31,7 +31,6 @@ const CONTACT: UserDto = {
     id: 'contact-id',
     username: 'alice',
     displayName: 'Alice',
-    proPic: null,
 };
 
 const CONTACT_CRYPTO: ContactCryptoDto = {
@@ -91,21 +90,22 @@ describe('ChatCard', () => {
     });
 
     it('renders the profile picture when present', async () => {
-        getUserInfo.mockResolvedValueOnce({ ...CONTACT, proPic: 'base64-picture' });
-
         render(<ChatCard chat={CHAT} onSelect={vi.fn()} />);
-
-        expect(await screen.findByRole('img', { name: "alice's propic" }))
-            .toHaveAttribute('src', 'data:image/jpg;base64,base64-picture');
-    });
-
-    it('renders the fallback icon when profile picture is missing', async () => {
-        const { container } = render(<ChatCard chat={CHAT} onSelect={vi.fn()} />);
 
         await screen.findByText('Alice (@alice)');
 
-        expect(screen.queryByRole('img')).not.toBeInTheDocument();
-        expect(container.querySelector('svg')).not.toBeNull();
+        expect(document.querySelector('.card-container img'))
+            .toHaveAttribute('src', '/api/users/contact-id/propic');
+    });
+
+    it('renders the fallback icon when profile picture is missing', async () => {
+        render(<ChatCard chat={CHAT} onSelect={vi.fn()} />);
+
+        await screen.findByText('Alice (@alice)');
+        const avatar = document.querySelector('.card-container img')!;
+        fireEvent.error(avatar);
+
+        expect(document.querySelector('.card-container svg')).not.toBeNull();
     });
 
     it('decrypts and renders an incoming message preview', async () => {

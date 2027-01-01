@@ -46,7 +46,6 @@ export type UserDto = {
     id: string;
     username: string;
     displayName: string | null;
-    proPic: string | null;
 };
 
 export type LoginRequest = {

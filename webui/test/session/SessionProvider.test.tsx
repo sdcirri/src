@@ -34,7 +34,6 @@ const MOCK_USER: UserDto = {
     id: USER_ID,
     username: 'tester',
     displayName: 'Tester',
-    proPic: null
 };
 
 const MOCK_KEYS: DecryptedCryptoSpecs = {

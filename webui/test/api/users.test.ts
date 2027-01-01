@@ -11,7 +11,7 @@ vi.mock('@/api/client.ts', () => ({ request }));
 import {
     changeDisplayName,
     changeProPic,
-    changeUsername,
+    changeUsername, deleteProPic,
     getContactCryptoSpecs,
     getMyCryptoSpecs,
     getUserInfo,
@@ -22,7 +22,6 @@ const alice: UserDto = {
     id: 'user-1',
     username: 'alice',
     displayName: 'Alice',
-    proPic: '',
 };
 
 describe('searchUsers', () => {
@@ -158,5 +157,20 @@ describe('changeProPic', () => {
 
         const body = request.mock.calls[0]?.[1]?.body as FormData;
         expect(body.get('image')).toBeInstanceOf(Blob);
+    });
+});
+
+describe('deleteProPic', () => {
+    beforeEach(() => {
+        request.mockReset();
+    });
+
+    it('deletes the proPic', async () => {
+        request.mockResolvedValue(null);
+
+        expect(await deleteProPic()).toEqual(null);
+        expect(request).toHaveBeenCalledWith('/users/me/propic', {
+            method: 'DELETE',
+        });
     });
 });

@@ -6,7 +6,8 @@ import type { ChatDto, UserDto } from '@/api/types.ts';
 import { decryptMessage } from '@/crypto/messaging.ts';
 import { fromBase64 } from '@/crypto/common.ts';
 
-import AccountCircleFill from '@material-symbols/svg-400/rounded/account_circle-fill.svg?react';
+import UserAvatar from '@/components/UserAvatar.tsx';
+
 import { useSession } from '@/session/useSession.ts';
 
 import '@/css/card.css';
@@ -65,14 +66,7 @@ function ChatCard({ chat, onSelect }: ChatCardProps) {
             className='card-container'
             onClick={() => { onSelect(chat) }}
         >
-            {
-                contact.proPic &&
-                    <img
-                        src={`data:image/jpg;base64,${contact.proPic}`}
-                        alt={`${contact.username}'s propic`}
-                    />
-                ||  <AccountCircleFill />
-            }
+            <UserAvatar userId={contact.id} />
             <div className='contact-info'>
                 <p className='card-user'>{contact.displayName ? `${contact.displayName} (@${contact.username})` : '@'+contact.username}</p>
                 <p className='card-preview'>{messagePreview}</p>

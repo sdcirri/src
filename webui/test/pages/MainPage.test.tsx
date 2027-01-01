@@ -72,7 +72,6 @@ const USER: UserDto = {
     id: 'contact-3',
     username: 'alice',
     displayName: 'Alice',
-    proPic: null,
 };
 
 function message(chatId: string, id = 'message-1'): MessageDto {
