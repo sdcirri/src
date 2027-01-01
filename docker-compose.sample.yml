@@ -44,7 +44,7 @@ services:
       GARAGE_ADMIN_TOKEN: ${GARAGE_ADMIN_TOKEN:?}
       GARAGE_METRICS_TOKEN: ${GARAGE_METRICS_TOKEN:?}
     volumes:
-      - conf/garage/garage.toml:/etc/garage.toml:ro
+      - ./conf/garage/garage.toml:/etc/garage.toml:ro
     restart: unless-stopped
 
   backend:
@@ -88,7 +88,7 @@ services:
     ports:
       - "8080:80"
     volumes:
-      - .conf/nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./conf/nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
     restart: unless-stopped
     depends_on:
       backend:
