@@ -4,12 +4,12 @@ services:
     expose:
       - "5432"
     environment:
-      POSTGRES_USER: src
-      POSTGRES_PASSWORD: src
-      POSTGRES_DB: src
+      POSTGRES_USER: ${POSTGRES_USER:?}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      POSTGRES_DB: ${POSTGRES_DB:?}
     restart: unless-stopped
     healthcheck:
-      test: [ "CMD-SHELL", "pg_isready -U src -d src" ]
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -25,6 +25,28 @@ services:
       timeout: 3s
       retries: 5
 
+  garage:
+    image: dxflrs/garage:v2.6.0
+    command: ["/garage", "server", "--single-node", "--default-bucket"]
+    ports:
+      - "127.0.0.1:3900:3900"
+    healthcheck:
+      test: [ "CMD", "/garage", "health" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    environment:
+      GARAGE_DEFAULT_BUCKET: ${GARAGE_DEFAULT_BUCKET:?}
+      GARAGE_DEFAULT_ACCESS_KEY: ${GARAGE_DEFAULT_ACCESS_KEY:?}
+      GARAGE_DEFAULT_SECRET_KEY: ${GARAGE_DEFAULT_SECRET_KEY:?}
+      GARAGE_RPC_SECRET: ${GARAGE_RPC_SECRET:?}
+      GARAGE_ADMIN_TOKEN: ${GARAGE_ADMIN_TOKEN:?}
+      GARAGE_METRICS_TOKEN: ${GARAGE_METRICS_TOKEN:?}
+    volumes:
+      - conf/garage/garage.toml:/etc/garage.toml:ro
+    restart: unless-stopped
+
   backend:
     build:
       context: .
@@ -32,11 +54,16 @@ services:
     ports:
       - "8080:8080"
     environment:
-      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/src
-      SPRING_DATASOURCE_USERNAME: src
-      SPRING_DATASOURCE_PASSWORD: src
+      SPRING_DATASOURCE_URL: ${SPRING_DATASOURCE_URL:?}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:?}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?}
       REDIS_HOST: redis
       REDIS_PORT: 6379
+      S3_ENDPOINT: http://garage:3900
+      S3_REGION: garage
+      S3_BUCKET: ${GARAGE_DEFAULT_BUCKET:?}
+      AWS_ACCESS_KEY_ID: ${GARAGE_DEFAULT_ACCESS_KEY:?}
+      AWS_SECRET_ACCESS_KEY: ${GARAGE_DEFAULT_SECRET_KEY:?}
       CORS_ALLOWED_ORIGIN: http://localhost:5173
     healthcheck:
       test: ["CMD", "curl", "-f", "http://127.0.0.1:8081/actuator/health"]
@@ -49,5 +76,7 @@ services:
       db:
         condition: service_healthy
       redis:
+        condition: service_healthy
+      garage:
         condition: service_healthy
     working_dir: /app
