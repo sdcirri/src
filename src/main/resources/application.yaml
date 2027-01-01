@@ -19,6 +19,11 @@ spring:
       host: ${REDIS_HOST:localhost}
       port: ${REDIS_PORT:6379}
 
+storage.s3:
+  endpoint: ${S3_ENDPOINT}
+  region: ${S3_REGION:garage}
+  avatar-bucket: ${S3_AVATAR_BUCKET:src-avatars}
+
 api.base: /api
 app.cors.allowed-origin-patterns:
   - ${CORS_ALLOWED_ORIGIN}

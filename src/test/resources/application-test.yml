@@ -1,13 +1,10 @@
 spring:
-  flyway:
-    enabled: false
+  flyway.enabled: false
 
-  jpa:
-    hibernate:
-      ddl-auto: create
+  jpa.hibernate.ddl-auto: create
 
-  auth:
-    cookie-secure: false
+  auth.cookie-secure: false
 
-api:
-  base: ""
+storage.s3.endpoint: https://storage.example.com/
+
+api.base: ""

@@ -39,6 +39,9 @@
         <tomcat.version>11.0.30</tomcat.version>
         <json-smart.version>2.6.1</json-smart.version>
         <commons-codec.version>1.23.0</commons-codec.version>
+        <httpclient5.version>5.6.6</httpclient5.version>
+        <webp-imageio.version>0.1.6</webp-imageio.version>
+        <s3.version>2.61.9</s3.version>
     </properties>
     <dependencyManagement>
         <dependencies>
@@ -129,7 +132,13 @@
         <dependency>
             <groupId>org.sejda.imageio</groupId>
             <artifactId>webp-imageio</artifactId>
-            <version>0.1.6</version>
+            <version>${webp-imageio.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>software.amazon.awssdk</groupId>
+            <artifactId>s3</artifactId>
+            <version>${s3.version}</version>
         </dependency>
 
         <dependency>
