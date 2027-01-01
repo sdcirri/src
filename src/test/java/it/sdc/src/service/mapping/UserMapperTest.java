@@ -5,7 +5,6 @@ import it.sdc.src.dto.UserDto;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import java.util.Base64;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -24,39 +23,34 @@ public class UserMapperTest {
     void toDto_shouldReturnValidMapping() {
         UUID userId = UUID.randomUUID();
         String username = "username", displayName = "displayName";
-        byte[] proPic = new byte[] { 0 };
 
         UserDB user = mock(UserDB.class);
         when(user.getId()).thenReturn(userId);
         when(user.getUsername()).thenReturn(username);
         when(user.getDisplayName()).thenReturn(displayName);
-        when(user.getProPic()).thenReturn(proPic);
 
         UserDto result = userMapper.toDto(user);
         assertThat(result).isEqualTo(new UserDto(
                 userId,
                 username,
-                displayName,
-                Base64.getEncoder().encodeToString(proPic)
+                displayName
         ));
     }
 
     @Test
-    void toDto_shouldAllowNullProPic() {
+    void toDto_shouldAllowNoDisplayName() {
         UUID userId = UUID.randomUUID();
-        String username = "username", displayName = "displayName";
+        String username = "username";
 
         UserDB user = mock(UserDB.class);
         when(user.getId()).thenReturn(userId);
         when(user.getUsername()).thenReturn(username);
-        when(user.getDisplayName()).thenReturn(displayName);
-        when(user.getProPic()).thenReturn(null);
+        when(user.getDisplayName()).thenReturn(null);
 
         UserDto result = userMapper.toDto(user);
         assertThat(result).isEqualTo(new UserDto(
                 userId,
                 username,
-                displayName,
                 null
         ));
     }

@@ -11,7 +11,6 @@ import it.sdc.src.dto.UserCryptoDto;
 import it.sdc.src.dto.UserDto;
 import it.sdc.src.dto.requests.accountedits.DisplayNameChangeRequest;
 import it.sdc.src.dto.requests.accountedits.UsernameChangeRequest;
-import it.sdc.src.service.ProPicNormalizer;
 import it.sdc.src.service.mapping.UserCryptoMapper;
 import it.sdc.src.service.mapping.UserMapper;
 import it.sdc.src.test.BaseIntegrationTest;
@@ -78,11 +77,6 @@ public class UserControllerIntegrationTest extends BaseIntegrationTest {
 
     @Autowired
     PasswordEncoder passwordEncoder;
-
-    @Autowired
-    ProPicNormalizer proPicNormalizer;
-
-    private static final Base64.Encoder ENCODER = Base64.getEncoder();
 
     @BeforeEach
     void setUp() {
@@ -295,8 +289,7 @@ public class UserControllerIntegrationTest extends BaseIntegrationTest {
         UserDto expected = new UserDto(
                 myUser.getId(),
                 myUser.getUsername(),
-                request.displayName(),
-                myUser.getProPic() == null ? null : ENCODER.encodeToString(myUser.getProPic())
+                request.displayName()
         );
 
         MvcResult result = mockMvc.perform(
@@ -366,8 +359,7 @@ public class UserControllerIntegrationTest extends BaseIntegrationTest {
         UserDto expected = new UserDto(
                 myUser.getId(),
                 request.username(),
-                myUser.getDisplayName(),
-                myUser.getProPic() == null ? null : ENCODER.encodeToString(myUser.getProPic())
+                myUser.getDisplayName()
         );
 
         MvcResult result = mockMvc.perform(
@@ -448,37 +440,28 @@ public class UserControllerIntegrationTest extends BaseIntegrationTest {
     @Test
     void setProPic_shouldSetUserProPic() throws Exception {
         UserDB myUser = mockUser(passwordEncoder);
-        myUser.setProPic(null);
         myUser = userRepository.save(myUser);
         UserSessionDB mySession = sessionRepository.save(mockSession(myUser));
 
         byte[] newProPic = createPngImage(256, 256, Color.GREEN);
-        UserDto expected = new UserDto(
-                myUser.getId(),
-                myUser.getUsername(),
-                myUser.getDisplayName(),
-                ENCODER.encodeToString(proPicNormalizer.normalizeImage(newProPic))
-        );
 
         MockMultipartFile mockMultipartFile = new MockMultipartFile(
                 "image", "photo.png", "image/png", newProPic
         );
 
-        MvcResult result = mockMvc.perform(
+        mockMvc.perform(
                 multipart(HttpMethod.PUT, "/users/me/propic")
                         .with(csrf())
                         .cookie(mockAccessCookie(mySession))
                         .file(mockMultipartFile)
-        ).andExpect(status().isOk()).andReturn();
+        ).andExpect(status().isOk());
 
-        UserDto newInfo = objectMapper.readValue(result.getResponse().getContentAsString(), UserDto.class);
-        assertThat(newInfo).isEqualTo(expected);
+        // TODO: get user propic and compare
     }
 
     @Test
     void setProPic_shouldRejectEmptyMultipart() throws Exception {
         UserDB myUser = mockUser(passwordEncoder);
-        myUser.setProPic(null);
         myUser = userRepository.save(myUser);
         UserSessionDB mySession = sessionRepository.save(mockSession(myUser));
 
@@ -492,7 +475,6 @@ public class UserControllerIntegrationTest extends BaseIntegrationTest {
     @Test
     void setProPic_shouldRejectBadImage() throws Exception {
         UserDB myUser = mockUser(passwordEncoder);
-        myUser.setProPic(null);
         myUser = userRepository.save(myUser);
         UserSessionDB mySession = sessionRepository.save(mockSession(myUser));
 

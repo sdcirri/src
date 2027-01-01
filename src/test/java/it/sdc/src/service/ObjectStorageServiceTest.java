@@ -14,6 +14,7 @@ import java.net.URI;
 import java.util.Optional;
 import java.util.UUID;
 
+import static it.sdc.src.test.fixtures.S3Fixtures.GENERIC_S3_ERROR;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -28,11 +29,6 @@ public class ObjectStorageServiceTest {
     private S3Client s3Client;
 
     private ObjectStorageService objectStorageService;
-
-    private static final S3Exception GENERIC_S3_ERROR = (S3Exception) S3Exception.builder()
-            .statusCode(503)
-            .message("Service Unavailable")
-            .build();
 
     @BeforeEach
     void setUp() {

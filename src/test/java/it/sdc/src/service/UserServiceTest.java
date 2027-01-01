@@ -39,6 +39,7 @@ public class UserServiceTest {
     private UserMapper userMapper;
 
     private ProPicNormalizer proPicNormalizer;
+    private ObjectStorageService objectStorageService;
 
     private UserService userService;
 
@@ -49,13 +50,15 @@ public class UserServiceTest {
         userCryptoMapper = mock(UserCryptoMapper.class);
         userMapper = mock(UserMapper.class);
         proPicNormalizer = mock(ProPicNormalizer.class);
+        objectStorageService = mock(ObjectStorageService.class);
 
         userService = new UserService(
                 userCryptoRepository,
                 userRepository,
                 userCryptoMapper,
                 userMapper,
-                proPicNormalizer
+                proPicNormalizer,
+                objectStorageService
         );
     }
 
@@ -82,7 +85,7 @@ public class UserServiceTest {
         when(userMapper.toDto(ArgumentMatchers.any(UserDB.class))).thenAnswer(
                 invocation -> {
                     UserDB userDB = invocation.getArgument(0);
-                    return new UserDto(userDB.getId(), userDB.getUsername(), userDB.getDisplayName(), "AAAAAA==");
+                    return new UserDto(userDB.getId(), userDB.getUsername(), userDB.getDisplayName());
                 }
         );
 
@@ -215,16 +218,49 @@ public class UserServiceTest {
     }
 
     @Test
+    void getProPic_readsStorage() {
+        UUID myUserId = UUID.randomUUID();
+        UserDB myUser = mock(UserDB.class);
+        byte[] propic = {1, 2, 3, 4};
+
+        when(userRepository.findById(myUserId)).thenReturn(Optional.of(myUser));
+        when(objectStorageService.getProPic(myUserId)).thenReturn(Optional.of(propic));
+
+        Optional<byte[]> result = userService.getProPic(myUserId);
+        assertThat(result).isNotEmpty();
+        assertThat(result).contains(propic);
+    }
+
+    @Test
+    void getProPic_returnsEmptyWhenProPicNotSet() {
+        UUID myUserId = UUID.randomUUID();
+        UserDB myUser = mock(UserDB.class);
+
+        when(userRepository.findById(myUserId)).thenReturn(Optional.of(myUser));
+        when(objectStorageService.getProPic(myUserId)).thenReturn(Optional.empty());
+
+        Optional<byte[]> result = userService.getProPic(myUserId);
+        assertThat(result).isEmpty();
+    }
+
+    @Test
+    void getProPic_shouldThrowOnBadUserId() {
+        UUID badUserId = UUID.randomUUID();
+        when(userRepository.findById(badUserId)).thenReturn(Optional.empty());
+        assertThatThrownBy(() -> userService.getProPic(badUserId)).isInstanceOf(UserNotFoundException.class);
+    }
+
+    @Test
     void setProPic_setsOwnProPic() throws IOException {
         UUID myUserId = UUID.randomUUID();
         UserDB myUser = mock(UserDB.class);
-        byte[] propic = new byte[] {1, 2, 3, 4}, normalizedPropic =  new byte[] {5, 6, 7};
+        byte[] propic = {1, 2, 3, 4}, normalizedPropic = {5, 6, 7};
 
         when(proPicNormalizer.normalizeImage(propic)).thenReturn(normalizedPropic);
-        when(userRepository.findByIdForUpdate(myUserId)).thenReturn(Optional.of(myUser));
+        when(userRepository.findById(myUserId)).thenReturn(Optional.of(myUser));
 
         userService.setProPic(myUserId, propic);
-        verify(myUser).setProPic(normalizedPropic);
+        verify(objectStorageService).putProPic(myUserId, normalizedPropic);
     }
 
     @Test
@@ -232,5 +268,22 @@ public class UserServiceTest {
         UUID badUserId = UUID.randomUUID();
         when(userRepository.findByIdForUpdate(badUserId)).thenReturn(Optional.empty());
         assertThatThrownBy(() -> userService.setProPic(badUserId, any(byte[].class))).isInstanceOf(UserNotFoundException.class);
+    }
+
+    @Test
+    void deleteProPic_shouldDeleteProPic() {
+        UUID myUserId = UUID.randomUUID();
+        UserDB myUser = mock(UserDB.class);
+        when(userRepository.findById(myUserId)).thenReturn(Optional.of(myUser));
+
+        userService.deleteProPic(myUserId);
+        verify(objectStorageService).deleteProPic(myUserId);
+    }
+
+    @Test
+    void deleteProPic_shouldThrowOnBadUserId() {
+        UUID myUserId = UUID.randomUUID();
+        when(userRepository.findById(myUserId)).thenReturn(Optional.empty());
+        assertThatThrownBy(() -> userService.deleteProPic(myUserId)).isInstanceOf(UserNotFoundException.class);
     }
 }

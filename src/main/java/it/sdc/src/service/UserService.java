@@ -17,9 +17,11 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import software.amazon.awssdk.services.s3.model.S3Exception;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -32,6 +34,19 @@ public class UserService {
     private final UserMapper userMapper;
 
     private final ProPicNormalizer proPicNormalizer;
+    private final ObjectStorageService objectStorageService;
+
+    private UserDB requireUser(UUID userId) {
+        return userRepository.findById(userId).orElseThrow(
+                () -> new UserNotFoundException("User not found: ID=" + userId)
+        );
+    }
+
+    private UserDB requireUserForUpdate(UUID userId) {
+        return userRepository.findByIdForUpdate(userId).orElseThrow(
+                () -> new UserNotFoundException("User not found: ID=" + userId)
+        );
+    }
 
     /**
      * Search for users by username
@@ -53,10 +68,7 @@ public class UserService {
      * @return the user info
      */
     public UserDto getUserInfo(UUID userId) {
-        UserDB user = userRepository.findById(userId).orElseThrow(
-                () -> new UserNotFoundException("No such user ID: " + userId)
-        );
-        return userMapper.toDto(user);
+        return userMapper.toDto(requireUser(userId));
     }
 
     /**
@@ -66,9 +78,7 @@ public class UserService {
      * @throws UserNotFoundException on bad user ID
      */
     public UserCryptoDto getMyCryptoSpecs(UUID userId) {
-        userRepository.findById(userId).orElseThrow(
-                () -> new UserNotFoundException("User not found")
-        );
+        requireUser(userId);
 
         UserCryptoDB userCrypto = userCryptoRepository.findById(userId).orElseThrow(
                 () -> new PartialRegistrationException("User has not finalized registration")
@@ -97,9 +107,7 @@ public class UserService {
      */
     @Transactional
     public UserDto setDisplayName(UUID userId, String displayName) {
-        UserDB user = userRepository.findByIdForUpdate(userId).orElseThrow(
-                () -> new UserNotFoundException("User not found")
-        );
+        UserDB user = requireUserForUpdate(userId);
         user.setDisplayName(displayName);
         return userMapper.toDto(user);
     }
@@ -114,9 +122,7 @@ public class UserService {
      */
     @Transactional
     public UserDto changeUsername(UUID userId, String username) {
-        UserDB user = userRepository.findByIdForUpdate(userId).orElseThrow(
-                () -> new UserNotFoundException("User not found")
-        );
+        UserDB user = requireUserForUpdate(userId);
         // Guarantee idempotency without stressing the DB too much
         if (user.getUsername().equals(username))
             return userMapper.toDto(user);
@@ -133,18 +139,36 @@ public class UserService {
     }
 
     /**
+     * Get a user's profile picture, if set
+     * @param userId user ID
+     * @return the user's profile picture bytes, if set
+     * @throws S3Exception if the object storage cannot be reached
+     */
+    public Optional<byte[]> getProPic(UUID userId) throws S3Exception {
+        requireUser(userId);
+        return objectStorageService.getProPic(userId);
+    }
+
+    /**
      * Change the user's profile picture
      * @param userId user ID
      * @param rawImage image uploaded by the user
-     * @return the updated user info
      * @throws IOException when memory IO fails inside ProPicNormalizer.normalizeImage()
+     * @throws S3Exception when there was a problem saving the image
      */
-    @Transactional
-    public UserDto setProPic(UUID userId, byte[] rawImage) throws IOException {
-        UserDB user = userRepository.findByIdForUpdate(userId).orElseThrow(
-                () -> new UserNotFoundException("User not found")
-        );
-        user.setProPic(proPicNormalizer.normalizeImage(rawImage));
-        return userMapper.toDto(user);
+    public void setProPic(UUID userId, byte[] rawImage) throws IOException, S3Exception {
+        requireUser(userId);
+        byte[] normalized = proPicNormalizer.normalizeImage(rawImage);
+        objectStorageService.putProPic(userId, normalized);
+    }
+
+    /**
+     * Deletes a user's profile picture
+     * @param userId user ID
+     * @throws S3Exception if the object storage cannot be reached
+     */
+    public void deleteProPic(UUID userId) throws S3Exception {
+        requireUser(userId);
+        objectStorageService.deleteProPic(userId);
     }
 }

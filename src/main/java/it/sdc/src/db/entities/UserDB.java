@@ -34,10 +34,6 @@ public class UserDB {
     @Column(name = "registration_time_utc", nullable = false)
     private Instant registrationTimeUTC;
 
-    @Setter
-    @Column(name = "pro_pic")
-    private byte[] proPic;
-
     @OneToOne(mappedBy = "userDB", cascade = CascadeType.ALL, orphanRemoval = true)
     private UserCryptoDB crypto;
 

@@ -11,10 +11,14 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+import software.amazon.awssdk.services.s3.model.S3Exception;
 
 import java.io.IOException;
 import java.util.List;
@@ -44,6 +48,20 @@ public class UserController {
         return userService.getUserInfo(userId);
     }
 
+    @GetMapping("/{userId}/propic")
+    public ResponseEntity<byte[]> getUserProPic(@PathVariable @NotNull UUID userId) {
+        try {
+            return ResponseEntity.ok()
+                    .contentType(MediaType.IMAGE_JPEG)
+                    .body(userService.getProPic(userId).orElse(null));
+        } catch (S3Exception e) {
+            log.error("Could not get user profile picture due to S3 error", e);
+            return ResponseEntity.ok()
+                    .contentType(MediaType.IMAGE_JPEG)
+                    .body(null);
+        }
+    }
+
     @PutMapping("/me/display_name")
     public UserDto setDisplayName(
             @AuthenticationPrincipal UserPrincipal userPrincipal,
@@ -61,15 +79,26 @@ public class UserController {
     }
 
     @PutMapping("/me/propic")
-    public UserDto setProPic(
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void setProPic(
             @AuthenticationPrincipal UserPrincipal userPrincipal,
             @RequestParam("image") MultipartFile image
     ) {
         try {
-            return userService.setProPic(userPrincipal.getUserId(), image.getBytes());
-        }
-        catch (IOException e) {
+            userService.setProPic(userPrincipal.getUserId(), image.getBytes());
+        } catch (IOException | S3Exception e) {
             log.error("Couldn't process image", e);
+            throw new RuntimeException(PROPIC_IO_ERROR_MSG);
+        }
+    }
+
+    @DeleteMapping("/me/propic")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteProPic(@AuthenticationPrincipal UserPrincipal userPrincipal) {
+        try {
+            userService.deleteProPic(userPrincipal.getUserId());
+        } catch (S3Exception e) {
+            log.error("Could not delete user profile picture due to S3 error", e);
             throw new RuntimeException(PROPIC_IO_ERROR_MSG);
         }
     }

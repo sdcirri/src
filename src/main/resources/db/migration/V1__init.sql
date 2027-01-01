@@ -3,8 +3,7 @@ CREATE TABLE src_users (
     username              varchar(255) NOT NULL UNIQUE,
     display_name          varchar(255),
     password_hash         varchar(255) NOT NULL,
-    registration_time_utc timestamptz  NOT NULL,
-    pro_pic               bytea
+    registration_time_utc timestamptz  NOT NULL
 );
 
 CREATE TABLE src_users_crypto (
