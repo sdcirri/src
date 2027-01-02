@@ -27,6 +27,13 @@
     width: 100%;
 }
 
+.account-popover .form img,
+.account-popover .form svg {
+    width: 5rem;
+    height: 5rem;
+    border-radius: 50%;
+}
+
 .account-popover::before {
     content: '';
     position: absolute;

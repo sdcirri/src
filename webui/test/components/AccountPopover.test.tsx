@@ -20,6 +20,15 @@ vi.mock('@/session/useSession.ts', () => ({
     useSession,
 }));
 
+vi.mock('@/components/AvatarDialog.tsx', () => ({
+    default: ({ onClose, onChanged }: { onClose: () => void; onChanged: () => void }) => (
+        <div data-testid='avatar-dialog'>
+            <button onClick={onChanged}>Avatar saved</button>
+            <button onClick={onClose}>Avatar closed</button>
+        </div>
+    ),
+}));
+
 import AccountPopover from '@/components/AccountPopover.tsx';
 
 const USER = {
@@ -232,5 +241,41 @@ describe('AccountPopover', () => {
 
         expect(navigate).toHaveBeenCalledWith('/password');
         expect(changeUsername).not.toHaveBeenCalled();      // Check that button does not submit the form
+    });
+
+    it('opens and closes the avatar dialog without submitting the form', () => {
+        render(<AccountPopover />);
+        expect(screen.queryByTestId('avatar-dialog')).not.toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole('button', { name: 'My account' }));
+        fireEvent.change(screen.getByLabelText('Username'), { target: { value: 'bob' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Change avatar' }));
+
+        expect(screen.getByTestId('avatar-dialog')).toBeInTheDocument();
+        expect(changeUsername).not.toHaveBeenCalled();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Avatar closed' }));
+
+        expect(screen.queryByTestId('avatar-dialog')).not.toBeInTheDocument();
+        document.querySelectorAll('.account-menu img').forEach(avatar => {
+            expect(avatar).toHaveAttribute('src', '/api/users/user-id/propic');     // nothing to reload
+        });
+    });
+
+    it('reloads both avatars after a change, even when there was none before', () => {
+        render(<AccountPopover />);
+        document.querySelectorAll('.account-menu img').forEach(avatar => fireEvent.error(avatar));
+        expect(document.querySelector('.account-menu img')).not.toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole('button', { name: 'My account' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Change avatar' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Avatar saved' }));
+
+        expect(screen.queryByTestId('avatar-dialog')).not.toBeInTheDocument();
+        const avatars = [...document.querySelectorAll('.account-menu img')];
+        expect(avatars.map(avatar => avatar.getAttribute('src'))).toEqual([
+            '/api/users/user-id/propic?v=1',
+            '/api/users/user-id/propic?v=1',
+        ]);
     });
 });

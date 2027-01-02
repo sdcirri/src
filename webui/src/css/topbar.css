@@ -56,6 +56,13 @@
     fill: currentColor;
 }
 
+.topbar-button img {
+    width: var(--icon-sm);
+    height: var(--icon-sm);
+    display: block;
+    border-radius: 50%;
+}
+
 .topbar-button:hover {
     color: var(--color-on-action-muted);
 }

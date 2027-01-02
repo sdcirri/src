@@ -30,6 +30,17 @@ describe('UserAvatar', () => {
             .toHaveAttribute('src', '/api/users/user-2/propic');
     });
 
+    it('changes the avatar URL with the version', () => {
+        const { container, rerender } = render(<UserAvatar userId='user-1' version={1} />);
+        expect(container.querySelector('img'))
+            .toHaveAttribute('src', '/api/users/user-1/propic?v=1');
+
+        rerender(<UserAvatar userId='user-1' version={2} />);
+
+        expect(container.querySelector('img'))
+            .toHaveAttribute('src', '/api/users/user-1/propic?v=2');
+    });
+
     it('resets the fallback when mounted for another user', () => {
         const { container, rerender } = render(<UserAvatar key='user-1' userId='user-1' />);
 

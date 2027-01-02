@@ -1,0 +1,16 @@
+.avatar-dialog {
+    width: min(22rem, 90%);
+    padding: 0;
+    border: none;
+    background: transparent;
+}
+
+.avatar-dialog::backdrop { background: rgb(0 0 0 / 50%); }
+
+.avatar-dialog .form { width: 100%; }
+
+.avatar-dialog canvas {
+    width: 10rem;
+    height: 10rem;
+    border-radius: 50%;
+}

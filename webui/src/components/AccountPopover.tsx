@@ -1,7 +1,8 @@
 import { type SubmitEvent, useState } from 'react';
 import { useNavigate } from 'react-router';
 
-import AccountCircle from '@material-symbols/svg-400/rounded/account_circle.svg?react';
+import AvatarDialog from '@/components/AvatarDialog.tsx';
+import UserAvatar from '@/components/UserAvatar';
 
 import { changeDisplayName, changeUsername } from '@/api/users.ts';
 import { useSession } from '@/session/useSession.ts';
@@ -13,6 +14,8 @@ function AccountPopover() {
     const { session, updateUser } = useSession();
     const navigate = useNavigate();
     const [accountOpen, setAccountOpen] = useState(false);
+    const [avatarOpen, setAvatarOpen] = useState(false);
+    const [avatarVersion, setAvatarVersion] = useState(0);
 
     async function onSubmit(e: SubmitEvent<HTMLFormElement>) {
         e.preventDefault();
@@ -32,6 +35,11 @@ function AccountPopover() {
         setAccountOpen(false);
     }
 
+    function onAvatarChanged() {
+        setAvatarVersion(version => version + 1);
+        setAvatarOpen(false);
+    }
+
     return (
         <div className='account-menu'>
             <button
@@ -42,7 +50,7 @@ function AccountPopover() {
                 aria-controls='account-popover'
                 onClick={() => setAccountOpen(open => !open)}
             >
-                <AccountCircle />
+                <UserAvatar key={avatarVersion} userId={session.user?.id ?? ''} version={avatarVersion} />
             </button>
             {session.user && (
                 <div
@@ -55,6 +63,10 @@ function AccountPopover() {
                 >
                     <form className='form' onSubmit={onSubmit}>
                         <h4>My account</h4>
+                        <div className='center'>
+                            <UserAvatar key={avatarVersion} userId={session.user.id} version={avatarVersion} />
+                            <button type='button' onClick={() => setAvatarOpen(true)}>Change avatar</button>
+                        </div>
                         <label htmlFor='displayName'>Display name</label>
                         <input
                             id='displayName'
@@ -73,6 +85,7 @@ function AccountPopover() {
                     </form>
                 </div>
             )}
+            {avatarOpen && <AvatarDialog onClose={() => setAvatarOpen(false)} onChanged={onAvatarChanged} />}
         </div>
     );
 }
